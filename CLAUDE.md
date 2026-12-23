@@ -32,7 +32,7 @@ testee: true                           # true → « Testée », false → « À
 regime: vegan                          # vegan | vegetarien
 etiquettes: [Recette de famille, Cocotte-minute]
 materiel: [cocotte-minute, mixeur]
-photo: pkaila.jpg                      # fichier dans photos/ ; sans photo : dessin de la catégorie
+photo: pkaila.jpg                      # fichier dans photos/ (ou /photos/pkaila.webp) ; sans photo : dessin de la catégorie
 
 ingredients:                           # liste simple, ou groupes { groupe, liste }
   - groupe: La pkaïla
@@ -63,6 +63,28 @@ Garde-fou : le build refuse un champ inconnu ou mal écrit (`ingrédients`, `qua
 catégorie, une difficulté, un régime ou un rayon hors liste, et un `q` qui n'est pas un nombre.
 Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run apercu` avant de pousser.
 
+## Page admin
+
+`/admin` (Sveltia CMS) sert à Franck pour changer le classement d'une recette (catégorie,
+accroche, origine, signature, de qui, difficulté, régime, testée, étiquettes) et sa photo.
+Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
+
+- Le formulaire est décrit dans `adminConfig()` de `scripts/build.mjs`. Les listes de choix
+  viennent des constantes du gabarit (`CATS`, `DIFFICULTES`) : rien à tenir à jour à la main.
+- Les champs hors formulaire (ingrédients, étapes…) sont déclarés `hidden` : ils sont gardés
+  tels quels et dans le même ordre. Un nouveau champ de recette doit y être ajouté aussi.
+- Un fichier enregistré par l'admin est réécrit en YAML « long » (un champ par ligne, sans
+  accolades). Les deux écritures sont valides, ne pas les reconvertir.
+- La photo est réduite à 1600 px et convertie en WebP dans le navigateur, puis rangée dans
+  `photos/`. Le champ vaut alors `/photos/nom.webp` ; le build accepte aussi `nom.jpg`.
+- Pas de création ni de suppression de recette depuis l'admin : une nouvelle recette reste
+  un fichier écrit avec Claude.
+- Connexion : clé GitHub personnelle de Franck, limitée à ce dépôt (Contents : lecture et
+  écriture), gardée dans son navigateur. Ne jamais la demander ni l'écrire où que ce soit.
+- Sveltia vient de `node_modules` (version exacte dans `package.json`) et est copié dans
+  `assets/admin/` au build. Changer de version = changer ce numéro, puis retester un
+  enregistrement en local.
+
 ## Règles de contenu
 
 - Fidélité à la source : ne jamais compléter une quantité floue. « Un peu de harissa » reste
@@ -82,9 +104,11 @@ Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run
 - `npm run apercu` : aperçu local en clair dans `apercu/` (ignoré par git, à ne jamais publier).
 - Seules les pages HTML sont chiffrées. `site/` (styles, scripts) et `photos/` sont servis en
   clair : ne rien y mettre de privé. Une photo reste accessible à qui connaît son adresse.
-- Aucun appel extérieur : les polices (Fraunces, Figtree) sont dans `site/fonts/`. Ne pas
-  remettre de lien vers Google Fonts ni vers un autre service.
-- `404.html` (page introuvable) n'est pas chiffrée : elle ne contient aucune recette.
+- Aucun appel extérieur sur les pages du carnet : les polices (Fraunces, Figtree) sont dans
+  `site/fonts/`. Ne pas remettre de lien vers Google Fonts ni vers un autre service.
+  Seule exception, la page admin : elle parle à GitHub et charge les polices et la
+  traduction de son interface depuis jsDelivr et unpkg.
+- `404.html` et `admin.html` ne sont pas chiffrées : elles ne contiennent aucune recette.
 - `.staticrypt.json` contient le sel (non secret) qui fait marcher « Se souvenir de moi ».
 
 ## Fichiers

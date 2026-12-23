@@ -19,6 +19,8 @@ const DIST = path.join(ROOT, "dist");
 const STAGE = path.join(ROOT, CLEAR ? "apercu" : ".stage");
 const SITE = "Carnet de recettes";
 const SUBTITLE = "La table familiale";
+const URL_SITE = "https://recettes.franckassuid.fr";
+const REPO = "franckassuid/recettes"; // where the admin page commits
 
 // Category: label, colour and default drawing (used when a recipe has no photo)
 const CATS = {
@@ -112,7 +114,8 @@ function loadRecipe(file) {
     if (e && typeof e === "object" && Object.keys(e).some((k) => k !== "section")) fail("une étape est soit un texte, soit { section: Titre } (texte avec « : » ? mets-le entre guillemets)");
   }
   if (!etapes.length) fail("etapes manquantes");
-  if (d.photo && !fs.existsSync(path.join(ROOT, "photos", d.photo))) fail(`photo introuvable : photos/${d.photo}`);
+  const photo = d.photo ? path.basename(String(d.photo)) : ""; // "/photos/x.webp" (admin) or "x.jpg" (by hand)
+  if (photo && !fs.existsSync(path.join(ROOT, "photos", photo))) fail(`photo introuvable : photos/${photo}`);
 
   const regime = list(d.regime).flatMap((r) => REGIMES[r] || fail(`regime inconnu « ${r} » (vegan, vegetarien)`));
   return {
@@ -136,7 +139,7 @@ function loadRecipe(file) {
     etapes,
     notes: list(d.notes),
     variantes: list(d.variantes),
-    photo: d.photo || "",
+    photo,
   };
 }
 
@@ -490,6 +493,82 @@ if (DRIVE) {
   process.exit(0);
 }
 
+// --- Admin page -------------------------------------------------------------------
+// /admin is Sveltia CMS: a form that changes how a recipe is filed (category, origin,
+// tags…) and its photo, then commits to GitHub; Vercel rebuilds the site.
+// The fields left out of the form (ingredients, steps…) are kept as they are.
+// The page holds no secret: the GitHub token is typed by Franck and stays in his browser.
+const adminConfig = () => {
+  const text = (name, label, hint) => ({ name, label, widget: "string", required: false, ...(hint && { hint }) });
+  const choice = (name, label, options, required) => ({ name, label, widget: "select", options, required });
+  // Not in the form: named here only so that a saved file keeps its fields in reading order
+  const kept = (...names) => names.map((name) => ({ name, widget: "hidden" }));
+  return {
+    load_config_file: false,
+    app_title: `${SITE} — admin`,
+    site_url: URL_SITE,
+    backend: { name: "github", repo: REPO, branch: "main", auth_methods: ["token"] },
+    media_folder: "photos",
+    public_folder: "/photos",
+    // A phone photo is resized and converted before it is committed.
+    // Two ways to add one: pick a file, or take the picture; no image bank, no AI.
+    media_libraries: {
+      default: { config: { slugify_filename: true, transformations: { raster_image: { format: "webp", quality: 82, width: 1600, height: 1600 } } } },
+      stock_assets: false,
+      image_creation: { methods: ["camera"] },
+    },
+    editor: { preview: false, assistant: false }, // the form only
+    // An optional field left empty is not written, a missing one stays missing
+    output: { omit_empty_optional_fields: true, unset_optional_fields: true },
+    collections: [
+      {
+        name: "recettes",
+        label: "Recettes",
+        label_singular: "Recette",
+        folder: "recettes",
+        extension: "yaml",
+        format: "yaml",
+        create: false, // a new recipe is a file written with Claude, not a form
+        delete: false,
+        identifier_field: "titre",
+        summary: "{{titre}}",
+        fields: [
+          { name: "titre", label: "Titre", widget: "string", readonly: true },
+          choice("categorie", "Catégorie", Object.entries(CATS).map(([value, c]) => ({ value, label: c.label })), true),
+          { name: "photo", label: "Photo", widget: "image", required: false, choose_url: false, hint: "Sans photo, la fiche affiche le dessin de sa catégorie." },
+          text("accroche", "Accroche", "La phrase sous le titre."),
+          text("origine", "Origine", "1re ligne du tampon et filtre « Origine ». Ex. : Cuisine tunisienne"),
+          text("signature", "Signature", "2e ligne du tampon. Ex. : Recette de famille"),
+          text("de_qui", "De qui", "Filtre « De qui ». Ex. : Maman"),
+          ...kept("source", "portions", "temps"),
+          choice("difficulte", "Difficulté", DIFFICULTES, false),
+          choice("regime", "Régime", [{ value: "vegetarien", label: "Végétarien" }, { value: "vegan", label: "Vegan" }], false),
+          { name: "testee", label: "Testée", widget: "boolean", required: false, hint: "Coché : « Testée ». Décoché : « À essayer »." },
+          { name: "etiquettes", label: "Étiquettes", widget: "list", required: false, hint: "Ex. : Grande tablée, Cocotte-minute" },
+          ...kept("materiel", "ingredients", "mise_en_place", "etapes", "notes", "variantes"),
+        ],
+      },
+    ],
+  };
+};
+
+const adminPage = () => `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${esc(SITE)} — admin</title>
+<link rel="apple-touch-icon" href="/assets/icons/icon-180.png">
+</head>
+<body>
+<script>window.CMS_MANUAL_INIT = true;</script>
+<script src="/assets/admin/sveltia-cms.js"></script>
+<script>CMS.init({ config: ${json(adminConfig())} });</script>
+</body>
+</html>
+`;
+
 // --- Write the pages ----------------------------------------------------------------
 // Safety: never publish unencrypted pages.
 if (!CLEAR && !process.env.STATICRYPT_PASSWORD) {
@@ -502,19 +581,24 @@ fs.mkdirSync(STAGE, { recursive: true });
 fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
 for (const r of recipes) {
-  if (["index", "courses", "assets", "photos", "404"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "courses", "assets", "photos", "404", "admin"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 
-// Styles, scripts and photos are copied as they are (they hold no recipe text)
+// Styles, scripts and photos are copied as they are (they hold no recipe text).
+// The 404 and admin pages are written in clear: neither holds any recipe.
 const copyAssets = (out) => {
   fs.cpSync(path.join(ROOT, "site"), path.join(out, "assets"), { recursive: true });
   fs.cpSync(path.join(ROOT, "photos"), path.join(out, "photos"), { recursive: true, filter: (f) => !f.endsWith(".gitkeep") });
+  // Sveltia CMS comes from node_modules (exact version in package.json), never from a CDN
+  const cms = path.join(ROOT, "node_modules", "@sveltia", "cms", "dist");
+  fs.cpSync(cms, path.join(out, "assets", "admin"), { recursive: true, filter: (f) => !/\.(map|mjs)$/.test(f) });
+  fs.writeFileSync(path.join(out, "404.html"), notFoundPage());
+  fs.writeFileSync(path.join(out, "admin.html"), adminPage());
 };
 
 if (CLEAR) {
   copyAssets(STAGE);
-  fs.writeFileSync(path.join(STAGE, "404.html"), notFoundPage());
   console.log(`✔ Aperçu en clair : ${recipes.length} recettes dans apercu/ (ne jamais publier ce dossier)`);
   process.exit(0);
 }
@@ -550,7 +634,6 @@ if (fs.existsSync(nested)) {
   fs.rmSync(nested, { recursive: true, force: true });
 }
 copyAssets(DIST);
-fs.writeFileSync(path.join(DIST, "404.html"), notFoundPage());
 fs.rmSync(STAGE, { recursive: true, force: true });
 
 console.log(`✔ ${recipes.length} recettes + accueil + liste de courses chiffrés dans dist/`);

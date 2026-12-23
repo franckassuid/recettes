@@ -8,6 +8,7 @@
     "apercu": "node scripts/build.mjs --clair"
   },
   "devDependencies": {
+    "@sveltia/cms": "5.20.0",
     "js-yaml": "^4.1.0",
     "staticrypt": "^3.5.4"
   }
