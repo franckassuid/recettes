@@ -1,0 +1,24 @@
+titre: Shiratama dango
+categorie: dessert
+accroche: Petites boules de mochi à la farine de riz gluant.
+origine: Cuisine japonaise
+source: "Fiche « Ramen et mochi », retranscrite des notes d’origine (Drive, dossier Recettes)"
+portions: { nombre: 1, unite: petite quantité de base }
+regime: vegan
+materiel: [casserole]
+
+ingredients:
+  - { q: 0.5, u: c. à s., nom: farine de riz gluant, rayon: epicerie }
+  - { q: 3, u: gouttes, environ: true, nom: eau, note: à ajuster selon la texture, courses: false }
+  - { nom: assaisonnement au choix, note: "anko, sirop ou kinako", rayon: epicerie }
+
+etapes:
+  - Mélanger la farine de riz gluant et l’eau progressivement, pour obtenir une pâte souple et malléable.
+  - Former de petites boules de la taille d’un pois chiche.
+  - Plonger les boules dans une casserole d’eau bouillante.
+  - Dès qu’elles remontent à la surface, poursuivre la cuisson 20 secondes.
+  - Les transférer directement dans l’eau froide, puis égoutter.
+  - Déguster avec l’assaisonnement de son choix.
+
+notes:
+  - "La quantité d’eau est indicative : ajouter quelques gouttes si la pâte est trop sèche."

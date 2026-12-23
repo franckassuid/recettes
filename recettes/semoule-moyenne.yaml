@@ -1,0 +1,30 @@
+titre: Semoule moyenne
+categorie: accompagnement
+accroche: Des grains légers à égrener juste avant le service.
+origine: Cuisine tunisienne
+signature: Recette de famille
+de_qui: Famille
+source: "Carnet « Pkaïla & ses accompagnements » (Drive, 55 Loisirs)"
+portions: { nombre: 10, unite: personnes }
+temps:
+  repos: 5 à 10 min
+regime: vegan
+etiquettes: [Recette de famille, Grande tablée]
+materiel: [saladier, second récipient]
+
+ingredients:
+  - { q: 730, u: g, nom: semoule moyenne, rayon: epicerie }
+  - { q: 70, u: g, environ: true, nom: huile de tournesol, rayon: epicerie }
+  - { q: 950, u: g, nom: eau bouillante, note: 350 + 320 + 280 g, courses: false }
+  - { nom: sel, texte: un peu, rayon: epices }
+
+mise_en_place:
+  - "Semoule : peser 730 g."
+  - "Huile de tournesol : peser environ 70 g."
+  - "Eau : en mettre 950 g à bouillir."
+
+etapes:
+  - Mettre la semoule dans un saladier, ajouter l’huile de tournesol et le sel.
+  - Verser les 950 g d’eau bouillante sur la semoule et bien mélanger.
+  - Couvrir et laisser gonfler 5 à 10 min.
+  - Transvaser progressivement dans un second récipient en égrenant la semoule à la main pour bien séparer les grains.

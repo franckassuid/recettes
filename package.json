@@ -1,0 +1,14 @@
+{
+  "name": "recettes",
+  "private": true,
+  "type": "module",
+  "description": "Carnet de recettes de Franck — recettes.franckassuid.fr",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "apercu": "node scripts/build.mjs --clair"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0",
+    "staticrypt": "^3.5.4"
+  }
+}

@@ -1,0 +1,36 @@
+titre: Makroud
+categorie: dessert
+accroche: Semoule fine au beurre, à la cannelle et au citron, frite.
+origine: Cuisine orientale
+signature: Recette de maman
+de_qui: Maman
+source: "Note « Recette makroud » (Drive, dossier Recettes maman)"
+portions: { nombre: 40, unite: makroud, environ: true }
+regime: vegetarien
+etiquettes: [Recette de famille, Friture]
+
+ingredients:
+  - { q: 1, u: kg, nom: semoule de blé dur fine, rayon: epicerie }
+  - { q: 150, u: g, nom: beurre fondu, cle: beurre, rayon: cremerie }
+  - { nom: cannelle, rayon: epices }
+  - { q: 200, u: g, nom: eau tiède, courses: false }
+  - { q: 2, nom: citrons, sing: citron, note: zestes et jus, rayon: fruits-legumes }
+  - { q: 2, q2: 3, u: pincées, nom: sel, rayon: epices }
+  - { q: 10, u: c. à s., nom: sucre, rayon: epicerie }
+
+mise_en_place:
+  - "Beurre : en faire fondre 150 g."
+  - "Citrons : zester et presser les 2."
+  - "Eau : en tiédir 200 g."
+
+etapes:
+  - Faire légèrement brunir la semoule.
+  - La transvaser dans un saladier et y ajouter la cannelle, les citrons, le sucre et le sel.
+  - Ajouter le beurre fondu petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
+  - Ajouter l’eau petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
+  - Former des boules, sans que la semoule soit trop friable, puis des rectangles. Les couper et les faire frire.
+
+notes:
+  - Ne pas hésiter à réhydrater la semoule au fur et à mesure, pour éviter qu’elle sèche et se détache à la friture.
+  - "L’huile de friture n’est pas dans la liste d’origine : à prévoir."
+  - Le geste est filmé dans les vidéos « Makroud » du même dossier Drive.

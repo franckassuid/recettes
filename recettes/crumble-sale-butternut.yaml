@@ -1,0 +1,52 @@
+titre: Crumble salé au parmesan et butternut
+categorie: plat
+accroche: Butternut aux quatre épices et lardons, sous un crumble au parmesan.
+origine: Cuisine française
+signature: Atelier Johanna Sansano
+de_qui: Johanna Sansano
+source: "Fiche « Recette Crumble d’automne », par Johanna Sansano (Drive, dossier Recettes)"
+portions: { nombre: 4, unite: personnes }
+temps:
+  total: 1 h 20
+etiquettes: [Four, Automne]
+materiel: [planche à découper, couteau ou hachoir, casserole, plat allant au four ou moules individuels, saladier]
+
+ingredients:
+  - groupe: Le crumble
+    liste:
+      - { q: 75, u: g, nom: beurre salé froid, cle: beurre salé, rayon: cremerie }
+      - { q: 40, u: g, nom: farine, rayon: epicerie }
+      - { q: 75, u: g, nom: parmesan, rayon: cremerie }
+      - { q: 40, u: g, nom: chapelure, rayon: epicerie }
+      - { q: 40, u: g, nom: poudre d’amande, cle: poudre d’amandes, rayon: epicerie }
+      - { q: 0.5, u: c. à c., nom: piment d’Espelette, rayon: epices }
+  - groupe: La garniture
+    liste:
+      - { q: 1, nom: butternut, note: "ou potimarron, ou giraumon", rayon: fruits-legumes }
+      - { q: 200, u: g, nom: lardons fumés, rayon: boucherie }
+      - { q: 1, nom: cubes de bouillon, sing: cube de bouillon, rayon: epicerie }
+      - { q: 1, nom: oignons, sing: oignon, rayon: fruits-legumes }
+      - { q: 15, u: g, nom: beurre, rayon: cremerie }
+      - { q: 0.5, u: c. à c., nom: mélange 4 épices, note: "ou muscade, cannelle, gingembre", rayon: epices }
+      - { nom: sel, rayon: epices }
+      - { nom: poivre, rayon: epices }
+      - { q: 2, q2: 3, u: c. à s., nom: crème fraîche, rayon: cremerie }
+
+mise_en_place:
+  - "Butternut : éplucher et couper en cubes."
+  - "Oignon : émincer très finement."
+  - "Beurre du crumble : couper en petits cubes, le garder au froid."
+
+etapes:
+  - section: Le crumble
+  - Couper le beurre froid en petits cubes.
+  - Mélanger la farine, la chapelure, la poudre d’amande, le parmesan et le piment d’Espelette.
+  - Ajouter les cubes de beurre froid et émietter à la main jusqu’à obtenir un crumble. Pour un grain plus fin, ajouter un peu de chapelure. Réserver au frais.
+  - section: La garniture
+  - "Éplucher le butternut, le couper en cubes, puis le cuire dans une casserole d’eau bouillante avec le cube de bouillon. Au bout de 10 min, vérifier à la pointe du couteau : le butternut doit rester un peu ferme."
+  - Préchauffer le four à 175 °C. Émincer l’oignon très finement.
+  - Dans une casserole, faire revenir les lardons, puis ajouter le beurre et l’oignon.
+  - Ajouter les 4 épices et bien mélanger. Ajouter les morceaux de butternut et mélanger encore.
+  - Écraser grossièrement, ajouter la crème et mélanger. Poivrer, et saler si besoin.
+  - section: Au four
+  - Répartir la préparation de butternut dans le plat ou les moules, couvrir de crumble et enfourner 20 à 30 min.

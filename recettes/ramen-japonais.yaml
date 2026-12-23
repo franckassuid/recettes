@@ -1,0 +1,93 @@
+titre: Ramen japonais
+categorie: plat
+accroche: Bouillon de poulet au miso, œufs tamago marinés, poulet et légumes sautés.
+origine: Cuisine japonaise
+source: "Fiche « Ramen et mochi », retranscrite des notes d’origine (Drive, dossier Recettes)"
+portions: { nombre: 10, unite: personnes, environ: true }
+temps:
+  cuisson: 6 h minimum (bouillon)
+  repos: 12 h (marinade des œufs)
+etiquettes: [Grande tablée, À lancer la veille]
+materiel: [grande marmite, casserole, poêle ou wok]
+
+ingredients:
+  - groupe: Le bouillon
+    liste:
+      - { q: 1, nom: carcasses de poulet, sing: carcasse de poulet, rayon: boucherie }
+      - { q: 1, nom: cœurs de chou blanc, sing: cœur de chou blanc, rayon: fruits-legumes }
+      - { nom: épluchures de légumes, note: "carottes, vert de poireau et autres", courses: false }
+      - { nom: eau, texte: pour recouvrir, courses: false }
+  - groupe: Les œufs tamago marinés
+    liste:
+      - { q: 10, nom: œufs, sing: œuf, rayon: cremerie }
+      - { q: 10, u: c. à s., nom: sauce soja, rayon: epicerie }
+      - { q: 5, u: c. à s., nom: saké, note: facultatif, rayon: boissons }
+      - { q: 2.5, u: c. à c., nom: ail, cle: ail haché, rayon: fruits-legumes }
+      - { q: 2.5, u: c. à c., nom: gingembre, rayon: fruits-legumes }
+  - groupe: Le bouillon assaisonné au miso
+    liste:
+      - { q: 1, u: l, nom: bouillon de poulet, note: prélevé après cuisson, courses: false }
+      - { nom: miso blanc, rayon: epicerie }
+      - { nom: miso rouge, rayon: epicerie }
+      - { nom: sauce soja, texte: selon le goût, rayon: epicerie }
+      - { nom: marinade des œufs, courses: false }
+  - groupe: Les nouilles
+    liste:
+      - { nom: nouilles ramen, texte: pour 10 personnes, rayon: epicerie }
+  - groupe: Le yasai itame
+    liste:
+      - { nom: poulet, texte: selon les convives, rayon: boucherie }
+      - { q: 1, nom: choux, sing: chou, rayon: fruits-legumes }
+      - { q: 2, nom: carottes, sing: carotte, rayon: fruits-legumes }
+      - { q: 1, nom: poivrons, sing: poivron, rayon: fruits-legumes }
+      - { nom: huile de sésame, rayon: epicerie }
+
+mise_en_place:
+  - "La veille : lancer le bouillon (6 h minimum) et la marinade des œufs (12 h)."
+  - "Œufs : percer délicatement la coquille à la base."
+  - "Chou et poivron : émincer."
+  - "Carottes : râper."
+
+etapes:
+  - section: Le bouillon
+  - Mettre la carcasse et les légumes dans une grande marmite, puis recouvrir d’eau froide.
+  - Porter à ébullition et cuire à feu vif, à couvert, environ 15 min.
+  - Retirer l’écume, mélanger, puis réduire à feu doux.
+  - Laisser mijoter au moins 6 h. Écumer et mélanger régulièrement pendant toute la cuisson.
+  - Filtrer le bouillon.
+  - section: Les œufs tamago marinés
+  - Percer délicatement la coquille des œufs crus à leur base.
+  - "Plonger les œufs dans l’eau bouillante. Les notes indiquent 3 min pour un jaune mi-cuit et 5 min pour un jaune cuit."
+  - Refroidir aussitôt dans l’eau froide, puis écaler.
+  - Mélanger la sauce soja, le saké (facultatif), l’ail et le gingembre.
+  - Faire de petits trous dans les œufs cuits, les immerger dans la marinade et laisser reposer 12 h au réfrigérateur, en les retournant de temps en temps.
+  - "Récupérer la marinade après les 12 h : elle assaisonne le bouillon. La porter à ébullition avant de la réutiliser."
+  - section: Le bouillon assaisonné au miso
+  - Transvaser 1 litre de bouillon dans une autre casserole.
+  - Ajouter les deux misos et de la sauce soja, puis mélanger.
+  - Porter séparément à ébullition la marinade des œufs avant de l’incorporer au bouillon.
+  - "Goûter et ajuster : l’assaisonnement doit être assez prononcé."
+  - section: Les nouilles
+  - Cuire les nouilles dans l’eau bouillante 7 à 9 min, ou selon les indications du paquet.
+  - Refroidir immédiatement dans l’eau froide pour stopper la cuisson, puis réserver.
+  - section: Le yasai itame
+  - Émincer le chou et le poivron, râper les carottes.
+  - Faire cuire le poulet dans l’huile de sésame.
+  - Ajouter successivement les carottes râpées, le poivron, puis le chou.
+  - Faire sauter les légumes jusqu’à la cuisson souhaitée.
+  - section: Le montage
+  - Faire chauffer le bouillon assaisonné et y plonger les nouilles pour les réchauffer.
+  - Répartir les nouilles dans les bols.
+  - Ajouter le poulet et les légumes sautés.
+  - Verser le bouillon bien chaud.
+  - Terminer avec les œufs tamago coupés en deux. Servir aussitôt.
+
+notes:
+  - "Œufs : les notes donnent les quantités pour 4 œufs. Elles sont ici multipliées par 2,5 pour 10 œufs, comme la fiche l’indique."
+  - "Cuisson des œufs : 3 et 5 min sont courts pour des blancs bien pris. La fiche conseille plutôt 6 à 7 min pour un jaune fondant, 9 à 10 min pour un œuf dur."
+  - "Conservation des œufs : au réfrigérateur, de préférence sous 48 h. Le saké ne les rend pas impérissables."
+  - "1 litre de bouillon ne fait que 100 ml par personne pour 10 : prévoir davantage pour des bols généreux."
+  - La marinade des œufs va dans le bouillon assaisonné, pas dans les légumes.
+
+variantes:
+  - "Bouillon de porc : les notes prévoient jusqu’à 24 h de cuisson, à frémissement, en ajoutant de l’eau si nécessaire."

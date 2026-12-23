@@ -1,0 +1,33 @@
+titre: Mousse au chocolat
+categorie: dessert
+accroche: Chocolat noir, noisettes et amandes, pour un grand saladier.
+origine: Cuisine française
+signature: Recette de maman
+de_qui: Maman
+source: "Note « Mousse au chocolat » (Drive, dossier Recettes maman)"
+portions: { nombre: 1, unite: grand saladier }
+temps:
+  repos: 2 h minimum
+regime: vegetarien
+etiquettes: [Recette de famille, Grande tablée]
+
+ingredients:
+  - { q: 750, u: g, nom: chocolat noir, note: 3 × 250 g, rayon: epicerie }
+  - { q: 250, u: g, nom: beurre, rayon: cremerie }
+  - { q: 125, u: g, nom: sucre en poudre, cle: sucre, rayon: epicerie }
+  - { q: 12, nom: œufs, sing: œuf, rayon: cremerie }
+  - { q: 200, u: g, nom: mélange noisettes et amandes, rayon: epicerie }
+
+etapes:
+  - Faire fondre le chocolat, le beurre et le sucre.
+  - En attendant, séparer les blancs des jaunes.
+  - Dans le chocolat fondu, ajouter le mélange noisettes et amandes.
+  - Ajouter les jaunes dans le chocolat tiède.
+  - Monter les blancs en neige.
+  - Attendre que le chocolat soit bien froid pour y intégrer les blancs en neige.
+  - Conserver au frigo au moins 2 h.
+  - Décorer de chocolat râpé avant de servir (facultatif).
+
+notes:
+  - "Pour faire fondre le chocolat, la note d’origine propose le micro-ondes, avec un point d’interrogation."
+  - Le geste est filmé dans la vidéo « Mousse au chocolat » du même dossier Drive.

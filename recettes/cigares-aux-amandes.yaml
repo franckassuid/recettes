@@ -1,0 +1,38 @@
+titre: Cigares aux amandes
+categorie: dessert
+accroche: Feuilles de brick roulées autour d’une pâte d’amande à la cannelle.
+origine: Cuisine orientale
+signature: Recette de maman
+de_qui: Maman
+source: "Note « Cigares aux amandes » (Drive, dossier Recettes maman)"
+portions: { nombre: 23, unite: cigares }
+temps:
+  cuisson: 3 min 30 par fournée
+regime: vegetarien
+etiquettes: [Recette de famille, Airfryer]
+materiel: [airfryer]
+
+ingredients:
+  - { q: 10, nom: feuilles de brick, sing: feuille de brick, rayon: cremerie }
+  - { q: 150, u: g, nom: poudre d’amandes, rayon: epicerie }
+  - { q: 100, u: g, nom: sucre, rayon: epicerie }
+  - { q: 30, u: g, nom: beurre mou, cle: beurre, rayon: cremerie }
+  - { q: 2, nom: blancs d’œuf, sing: blanc d’œuf, rayon: cremerie }
+  - { q: 2, u: c. à c., nom: cannelle, rayon: epices }
+  - { q: 100, u: g, nom: miel, rayon: epicerie }
+
+mise_en_place:
+  - "Beurre : le sortir à l’avance pour qu’il soit mou."
+  - "Œufs : séparer 2 blancs, chacun dans son bol."
+  - "Feuilles de brick : couper chacune en 4."
+
+etapes:
+  - Mélanger la poudre d’amandes avec le sucre, le beurre, un blanc d’œuf et la cannelle.
+  - Couper chaque feuille de brick en 4.
+  - Rouler la pâte d’amande en petits boudins et en disposer un en haut, au milieu, de chaque morceau de feuille. Rouler en rabattant les bords.
+  - Humidifier les bords avec l’autre blanc d’œuf pour que ça tienne.
+  - "Cuire en mode airfryer à 200 °C : 1 min 30 d’un côté, puis 2 min de l’autre."
+
+notes:
+  - Le miel est dans la liste, mais la note d’origine ne dit pas à quelle étape il sert.
+  - Le geste est filmé dans la vidéo « Cigares à la pâte d’amande » du même dossier Drive.

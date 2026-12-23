@@ -1,0 +1,39 @@
+titre: Salade de poivrons
+categorie: entree
+accroche: Poivrons rôtis, ail confit, épices et huile d’olive.
+origine: Cuisine tunisienne
+signature: Recette de famille
+de_qui: Famille
+source: "Carnet « Pkaïla & ses accompagnements » (Drive, 55 Loisirs)"
+portions: { nombre: 10, unite: personnes }
+regime: vegan
+etiquettes: [Recette de famille, Grande tablée, Four]
+materiel: [four, poêle avec couvercle]
+
+ingredients:
+  - { q: 4, nom: poivrons, sing: poivron, rayon: fruits-legumes }
+  - { q: 5, q2: 6, u: gousses, nom: ail, rayon: fruits-legumes }
+  - { nom: huile de tournesol, texte: pour la poêle, rayon: epicerie }
+  - { nom: huile, texte: un peu, note: pour le four, rayon: epicerie }
+  - { nom: huile d’olive, texte: pour servir, rayon: epicerie }
+  - { nom: sel, rayon: epices }
+  - { nom: coriandre, texte: un peu, cle: coriandre épice, rayon: epices }
+  - { nom: cumin, texte: un peu, rayon: epices }
+  - { nom: paprika, texte: un peu, rayon: epices }
+  - { nom: harissa, texte: un peu, rayon: epices }
+  - { nom: eau, texte: un filet, courses: false }
+
+mise_en_place:
+  - "Poivrons : les couper en deux."
+  - "Ail : sortir 5 à 6 gousses."
+  - "Épices : sortir coriandre, cumin, paprika et harissa."
+
+etapes:
+  - Couper les poivrons en deux. Répartir les gousses d’ail dans les moitiés, saler et ajouter un peu d’huile. Enfourner jusqu’à ce que la peau soit bien noircie.
+  - Éplucher les poivrons, récupérer l’ail rôti, puis couper les poivrons en lamelles. Saler.
+  - Faire chauffer assez d’huile de tournesol pour recouvrir le fond d’une poêle. Faire dorer les poivrons 5 à 10 min.
+  - Ajouter coriandre, cumin, paprika et ail rôti. Verser un filet d’eau, couvrir et cuire 10 à 15 min à feu doux.
+  - Au moment de servir, ajouter un peu de harissa et un filet d’huile d’olive.
+
+notes:
+  - Le carnet ne donne pas la température du four.

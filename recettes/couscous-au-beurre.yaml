@@ -1,0 +1,38 @@
+titre: Couscous au beurre
+categorie: dessert
+accroche: Semoule fine aux raisins secs, servie avec du sucre et du petit-lait.
+origine: Cuisine orientale
+signature: Recette de maman
+de_qui: Maman
+source: "Note « Couscous au beurre » (Drive, dossier Recettes maman)"
+portions: { nombre: 1, unite: plat }
+temps:
+  cuisson: 6 min
+  repos: 1 h minimum
+regime: vegetarien
+etiquettes: [Recette de famille, Micro-ondes]
+materiel: [micro-ondes, bol]
+
+ingredients:
+  - groupe: Le couscous
+    liste:
+      - { q: 500, u: g, nom: semoule couscous fine, rayon: epicerie }
+      - { q: 1.5, u: verres, nom: eau tiède, courses: false }
+      - { nom: huile d’olive, texte: un filet, rayon: epicerie }
+      - { q: 200, u: g, nom: raisins secs blonds, rayon: epicerie }
+  - groupe: Pour servir
+    liste:
+      - { nom: sucre, rayon: epicerie }
+      - { nom: petit-lait, rayon: cremerie }
+
+etapes:
+  - Plonger les raisins secs dans un bol d’eau froide pendant au moins 1 h, pour qu’ils gonflent.
+  - Ajouter 1 verre d’eau tiède à la semoule, mélanger, puis la mettre au micro-ondes pendant 3 min.
+  - La sortir et l’égrainer à la fourchette.
+  - Remettre jusqu’à ½ verre d’eau pour qu’elle gonfle.
+  - Remettre au micro-ondes pendant 3 min.
+  - Servir avec du sucre et du petit-lait.
+
+notes:
+  - "La note d’origine ne dit pas quand ajouter l’huile d’olive ni les raisins, et ne cite pas de beurre malgré le titre."
+  - Le geste est filmé dans la vidéo « Couscous au beurre » du même dossier Drive.
