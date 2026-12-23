@@ -22,7 +22,7 @@ ingredients:
       - { q: 10, nom: œufs, sing: œuf, rayon: cremerie }
       - { q: 10, u: c. à s., nom: sauce soja, rayon: epicerie }
       - { q: 5, u: c. à s., nom: saké, note: facultatif, rayon: boissons }
-      - { q: 2.5, u: c. à c., nom: ail, cle: ail haché, rayon: fruits-legumes }
+      - { q: 2.5, u: c. à c., nom: ail, rayon: fruits-legumes }
       - { q: 2.5, u: c. à c., nom: gingembre, rayon: fruits-legumes }
   - groupe: Le bouillon assaisonné au miso
     liste:

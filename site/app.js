@@ -5,7 +5,7 @@ const data = JSON.parse(document.getElementById("data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const norm = (s) => s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // localStorage can be unavailable (private mode): fall back to memory
@@ -59,7 +59,7 @@ function fiche() {
     location.href = "/courses";
   });
 
-  // Cooking mode
+  // Cooking mode: a native <dialog>, so focus stays inside and Escape closes it
   const el = $("#cuisine");
   const hasPrep = data.mise_en_place.length > 0;
   const ings = data.groupes.flatMap((g) => g.liste);
@@ -73,7 +73,7 @@ function fiche() {
     } catch {
       state.awake = false;
     }
-    if (!el.hidden) renderCuisine();
+    if (el.open) renderCuisine();
   };
 
   const pane = () => {
@@ -101,11 +101,14 @@ function fiche() {
       <p class="big-text">${esc(e.texte)}</p>`;
   };
 
+  // The dialog is redrawn on every change: put the focus back on the same control
+  const focusKey = (node) => node?.dataset && ["tab", "go", "i"].map((k) => (node.dataset[k] != null ? `[data-${k}="${node.dataset[k]}"]` : "")).join("") + (node.dataset.close != null ? "[data-close]" : "");
   const renderCuisine = () => {
+    const key = el.contains(document.activeElement) ? focusKey(document.activeElement) : "";
     const tab = (id, label) => `<button type="button" data-tab="${id}" aria-pressed="${state.tab === id}">${label}</button>`;
     const last = state.idx === data.etapes.length - 1;
     el.innerHTML = `
-      <div class="cuisine-in" role="dialog" aria-modal="true" aria-label="Mode cuisine">
+      <div class="cuisine-in">
         <div class="cuisine-top">
           <div class="cuisine-title">
             <div><p class="kicker">Mode cuisine · ${esc(portionsText(data.portions, n))}</p><h2>${esc(data.titre)}</h2></div>
@@ -121,34 +124,55 @@ function fiche() {
             : ""
         }
       </div>`;
+    ((key && $(key + ":not([disabled])", el)) || $(`[data-tab="${state.tab}"]`, el)).focus();
   };
 
-  const closeCuisine = () => {
-    el.hidden = true;
-    document.body.style.overflow = "";
-    lock?.release?.().catch(() => {});
-    lock = null;
-    state.awake = false;
-  };
   const go = (delta) => {
     const next = state.idx + delta;
-    if (next >= data.etapes.length) return closeCuisine();
+    if (next >= data.etapes.length) return el.close();
     state.idx = Math.max(0, next);
     renderCuisine();
     $(".pane", el).scrollTop = 0;
   };
 
+  // "Avant de commencer" on the page and in the cooking mode are the same checklist
+  const syncPage = () => $$("[data-prep]").forEach((box) => (box.checked = state.prep.has(Number(box.dataset.prep))));
+  // Ticked boxes survive a reload (phone waking up) and are forgotten when the tab is closed
+  const KEY = "coches:" + location.pathname;
+  const save = () => {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ ing: [...state.ing], prep: [...state.prep] }));
+    } catch {}
+  };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY));
+    state.ing = new Set(saved.ing);
+    state.prep = new Set(saved.prep);
+    syncPage();
+  } catch {}
+  for (const box of $$("[data-prep]"))
+    box.addEventListener("change", () => {
+      box.checked ? state.prep.add(Number(box.dataset.prep)) : state.prep.delete(Number(box.dataset.prep));
+      save();
+    });
+
   $("#cuisine-open").addEventListener("click", () => {
     state.tab = hasPrep && state.prep.size < data.mise_en_place.length ? "prep" : "steps";
-    el.hidden = false;
     document.body.style.overflow = "hidden";
+    el.showModal();
     renderCuisine();
     keepAwake();
+  });
+  el.addEventListener("close", () => {
+    document.body.style.overflow = "";
+    lock?.release?.().catch(() => {});
+    lock = null;
+    state.awake = false;
   });
   el.addEventListener("click", (ev) => {
     const t = ev.target.closest("button");
     if (!t) return;
-    if (t.dataset.close != null) closeCuisine();
+    if (t.dataset.close != null) el.close();
     else if (t.dataset.tab) { state.tab = t.dataset.tab; renderCuisine(); }
     else if (t.dataset.go) go(Number(t.dataset.go));
   });
@@ -156,16 +180,17 @@ function fiche() {
     const { set, i } = ev.target.dataset;
     if (!set) return;
     ev.target.checked ? state[set].add(Number(i)) : state[set].delete(Number(i));
+    if (set === "prep") syncPage();
+    save();
   });
-  document.addEventListener("keydown", (ev) => {
-    if (el.hidden) return;
-    if (ev.key === "Escape") closeCuisine();
-    else if (state.tab === "steps" && ev.key === "ArrowRight") go(1);
-    else if (state.tab === "steps" && ev.key === "ArrowLeft") go(-1);
+  el.addEventListener("keydown", (ev) => {
+    if (state.tab !== "steps") return;
+    if (ev.key === "ArrowRight") go(1);
+    else if (ev.key === "ArrowLeft") go(-1);
   });
   // The wake lock is dropped when the tab is hidden: take it again on return
   document.addEventListener("visibilitychange", () => {
-    if (!el.hidden && document.visibilityState === "visible") keepAwake();
+    if (el.open && document.visibilityState === "visible") keepAwake();
   });
 }
 
@@ -240,7 +265,7 @@ function courses() {
       const factor = n / r.portions.nombre;
       for (const ing of r.ingredients) {
         const key = norm(ing.cle || ing.nom);
-        const m = map.get(key) ?? { key, nom: capital(ing.nom), rayon: ing.rayon || "autre", sums: new Map(), texts: new Set(), from: new Set() };
+        const m = map.get(key) ?? { key, nom: capital(ing.cle || ing.nom), rayon: ing.rayon || "autre", sums: new Map(), texts: new Set(), from: new Set() };
         const b = bounds(ing, factor);
         if (b) {
           const u = ing.u || "";
@@ -286,6 +311,7 @@ function courses() {
     const inBasket = all.filter((m) => faits[m.key]).length;
     $("#summary").textContent = all.length ? `${all.length - inBasket} à prendre · ${inBasket} dans le panier` : "";
     $("#empty").hidden = all.length > 0;
+    $("#for").textContent = "Pour : " + Object.entries(plats).map(([slug, n]) => `${bySlug[slug].titre} (${portionsText(bySlug[slug].portions, n)})`).join(", ");
   };
 
   $("#dishes").addEventListener("click", (ev) => {

@@ -1,0 +1,15 @@
+/* Fonts served from the site itself (no call to Google Fonts). Both are under the SIL Open Font License. */
+@font-face {
+  font-family: Fraunces;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/assets/fonts/fraunces.woff2) format("woff2");
+}
+@font-face {
+  font-family: Figtree;
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url(/assets/fonts/figtree.woff2) format("woff2");
+}

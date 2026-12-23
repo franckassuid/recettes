@@ -5,6 +5,11 @@ const SINGULAR = {
   gousses: "gousse", pots: "pot", feuilles: "feuille", pincées: "pincée", verres: "verre",
   gouttes: "goutte", cubes: "cube", bouquets: "bouquet", blancs: "blanc", tranches: "tranche",
 };
+// Portion units known in both forms; anything else comes from the recipe (singulier / pluriel)
+const PORTION_UNITS = [
+  ["personne", "personnes"], ["part", "parts"], ["pièce", "pièces"], ["cigare", "cigares"],
+  ["plat", "plats"], ["verre", "verres"], ["bol", "bols"], ["pot", "pots"],
+];
 const FRACTIONS = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
 
 // Round to something a cook can measure
@@ -31,7 +36,17 @@ export function bounds(i, factor = 1) {
   return { min, max };
 }
 
-export function formatBounds(b, u, environ) {
+// Pick the readable unit: 0,13 kg reads better as 130 g, 1500 g as 1,5 kg
+function readable(b, u) {
+  const small = { kg: "g", l: "ml" }[u];
+  if (small && b.max < 1) return [{ min: round(b.min * 1000, small), max: round(b.max * 1000, small) }, small];
+  const big = { g: "kg", ml: "l" }[u];
+  if (big && b.min >= 1000) return [{ min: round(b.min / 1000, big), max: round(b.max / 1000, big) }, big];
+  return [b, u];
+}
+
+export function formatBounds(bounds, unit, environ) {
+  const [b, u] = readable(bounds, unit);
   let s = num(b.min) + (b.max !== b.min ? " à " + num(b.max) : "");
   if (u) s += " " + (b.max < 2 && SINGULAR[u] ? SINGULAR[u] : u);
   return (environ ? "≈ " : "") + s;
@@ -50,9 +65,10 @@ export function nameText(i, factor = 1) {
   return i.note ? `${nom} (${i.note})` : nom;
 }
 
-// Portions label: "10 personnes", "≈ 40 makroud", "1 grand saladier"
+// Portions label: "10 personnes", "1 personne", "≈ 40 makroud", "2 grands saladiers"
 export function portionsText(p, n) {
-  return (p.environ ? "≈ " : "") + num(n) + " " + p.unite;
+  const known = PORTION_UNITS.find((pair) => pair.includes(p.unite));
+  const singular = p.singulier || (known ? known[0] : p.unite);
+  const plural = p.pluriel || (known ? known[1] : p.unite);
+  return (p.environ ? "≈ " : "") + num(n) + " " + (n < 2 ? singular : plural);
 }
-
-export const numText = num;

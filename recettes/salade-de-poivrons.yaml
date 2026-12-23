@@ -17,7 +17,7 @@ ingredients:
   - { nom: huile, texte: un peu, note: pour le four, rayon: epicerie }
   - { nom: huile d’olive, texte: pour servir, rayon: epicerie }
   - { nom: sel, rayon: epices }
-  - { nom: coriandre, texte: un peu, cle: coriandre épice, rayon: epices }
+  - { nom: coriandre, texte: un peu, cle: coriandre (épice), rayon: epices }
   - { nom: cumin, texte: un peu, rayon: epices }
   - { nom: paprika, texte: un peu, rayon: epices }
   - { nom: harissa, texte: un peu, rayon: epices }

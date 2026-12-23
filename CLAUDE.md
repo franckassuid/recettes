@@ -25,6 +25,7 @@ signature: Recette de famille          # 2e ligne du tampon
 de_qui: Famille                        # filtre « De qui »
 source: "D'où vient le texte"
 portions: { nombre: 10, unite: personnes }   # obligatoire ; environ: true pour « ≈ »
+# unité peu courante : { nombre: 2, unite: saladiers, singulier: saladier, pluriel: saladiers }
 temps: { preparation: 30 min, cuisson: "≈ 1 h 45", repos: 2 h, total: 1 h 20 }
 difficulte: Facile                     # Facile | Moyenne | Technique
 testee: true                           # true → « Testée », false → « À essayer »
@@ -54,7 +55,13 @@ variantes: ["…"]
 
 Rayons : `fruits-legumes`, `boucherie`, `poissonnerie`, `cremerie`, `boulangerie`, `epicerie`,
 `epices`, `surgeles`, `boissons`, `autre`. Deux ingrédients portant le même `nom` (ou la même
-`cle`) sont regroupés sur une ligne dans la liste de courses.
+`cle`) sont regroupés sur une ligne dans la liste de courses. `cle` sert dans les deux sens :
+`{ nom: beurre fondu, cle: beurre }` regroupe avec le beurre (la ligne s'appelle « Beurre ») ;
+`{ nom: coriandre, cle: "coriandre (épice)" }` sépare l'épice du bouquet.
+
+Garde-fou : le build refuse un champ inconnu ou mal écrit (`ingrédients`, `quantite`…), une
+catégorie, une difficulté, un régime ou un rayon hors liste, et un `q` qui n'est pas un nombre.
+Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run apercu` avant de pousser.
 
 ## Règles de contenu
 
@@ -75,6 +82,9 @@ Rayons : `fruits-legumes`, `boucherie`, `poissonnerie`, `cremerie`, `boulangerie
 - `npm run apercu` : aperçu local en clair dans `apercu/` (ignoré par git, à ne jamais publier).
 - Seules les pages HTML sont chiffrées. `site/` (styles, scripts) et `photos/` sont servis en
   clair : ne rien y mettre de privé. Une photo reste accessible à qui connaît son adresse.
+- Aucun appel extérieur : les polices (Fraunces, Figtree) sont dans `site/fonts/`. Ne pas
+  remettre de lien vers Google Fonts ni vers un autre service.
+- `404.html` (page introuvable) n'est pas chiffrée : elle ne contient aucune recette.
 - `.staticrypt.json` contient le sel (non secret) qui fait marcher « Se souvenir de moi ».
 
 ## Fichiers
@@ -82,4 +92,6 @@ Rayons : `fruits-legumes`, `boucherie`, `poissonnerie`, `cremerie`, `boulangerie
 - `scripts/build.mjs` : le gabarit (accueil, fiche, liste de courses) et le chiffrement.
 - `site/style.css`, `site/app.js`, `site/quantites.js` : design Carnet, portions, filtres,
   mode cuisine, mode courses. `quantites.js` sert au build et au navigateur.
+- `site/fonts/`, `site/fonts.css` : polices ; `site/icons/`, `site/manifest.webmanifest` : icône
+  d'écran d'accueil.
 - `scripts/password_template.html` : la page de mot de passe.

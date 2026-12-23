@@ -5,7 +5,7 @@ origine: Cuisine française
 signature: Recette de maman
 de_qui: Maman
 source: "Note « Mousse au chocolat » (Drive, dossier Recettes maman)"
-portions: { nombre: 1, unite: grand saladier }
+portions: { nombre: 1, unite: grand saladier, pluriel: grands saladiers }
 temps:
   repos: 2 h minimum
 regime: vegetarien

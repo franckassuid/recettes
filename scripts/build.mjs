@@ -60,24 +60,47 @@ const drawing = (cat, size) =>
   `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${cat.icon}"/></svg>`;
 
 // --- Recipes ------------------------------------------------------------------
+// Every key a recipe file may use. Anything else stops the build with a clear message.
+const KEYS = {
+  recette: ["titre", "categorie", "accroche", "origine", "signature", "de_qui", "source", "portions", "temps", "difficulte", "testee", "regime", "etiquettes", "materiel", "photo", "ingredients", "mise_en_place", "etapes", "notes", "variantes"],
+  portions: ["nombre", "unite", "environ", "singulier", "pluriel"],
+  temps: ["preparation", "cuisson", "repos", "total"],
+  ingredient: ["q", "q2", "u", "nom", "sing", "note", "texte", "environ", "rayon", "cle", "courses"],
+  groupe: ["groupe", "liste"],
+};
+const DIFFICULTES = ["Facile", "Moyenne", "Technique"];
+
 function loadRecipe(file) {
   const slug = path.basename(file, ".yaml");
   const d = yaml.load(fs.readFileSync(file, "utf8")) || {};
   const fail = (msg) => {
     throw new Error(`recettes/${slug}.yaml : ${msg}`);
   };
+  const checkKeys = (obj, kind, where) => {
+    if (obj == null || typeof obj !== "object" || Array.isArray(obj)) fail(`${where} : une liste de champs est attendue`);
+    for (const k of Object.keys(obj)) if (!KEYS[kind].includes(k)) fail(`${where} : champ inconnu « ${k} » (champs possibles : ${KEYS[kind].join(", ")})`);
+  };
+  checkKeys(d, "recette", "recette");
+  if (d.portions) checkKeys(d.portions, "portions", "portions");
+  if (d.temps) checkKeys(d.temps, "temps", "temps");
+  if (d.difficulte && !DIFFICULTES.includes(d.difficulte)) fail(`difficulte inconnue « ${d.difficulte} » (${DIFFICULTES.join(", ")})`);
+  if (d.testee != null && typeof d.testee !== "boolean") fail("testee doit valoir true ou false");
   if (!d.titre) fail("titre manquant");
   if (!CATS[d.categorie]) fail(`categorie inconnue « ${d.categorie} » (${Object.keys(CATS).join(", ")})`);
-  if (!d.portions?.nombre || !d.portions?.unite) fail("portions.nombre et portions.unite sont obligatoires");
+  if (typeof d.portions?.nombre !== "number" || d.portions.nombre <= 0 || !d.portions?.unite) fail("portions.nombre (un nombre) et portions.unite sont obligatoires");
 
   // Ingredients: a flat list, or groups { groupe, liste }
   const raw = list(d.ingredients);
   if (!raw.length) fail("ingredients manquants");
   const groupes = raw[0]?.liste ? raw.map((g) => ({ titre: g.groupe || "", liste: list(g.liste) })) : [{ titre: "", liste: raw }];
+  if (raw[0]?.liste) raw.forEach((g) => checkKeys(g, "groupe", "groupe d'ingrédients"));
   for (const g of groupes)
     for (const i of g.liste) {
+      checkKeys(i, "ingredient", `ingrédient « ${i?.nom ?? "?"} »`);
       if (!i.nom) fail("un ingrédient n'a pas de nom");
-      if (i.rayon && !RAYONS[i.rayon]) fail(`rayon inconnu « ${i.rayon} » pour ${i.nom}`);
+      if (i.rayon && !RAYONS[i.rayon]) fail(`rayon inconnu « ${i.rayon} » pour ${i.nom} (${Object.keys(RAYONS).join(", ")})`);
+      for (const k of ["q", "q2"]) if (i[k] != null && typeof i[k] !== "number") fail(`${k} doit être un nombre pour ${i.nom} (une quantité floue va dans texte)`);
+      if (i.q2 != null && i.q == null) fail(`q2 sans q pour ${i.nom}`);
     }
 
   // Steps: strings, with optional { section: "…" } headings in between
@@ -85,7 +108,8 @@ function loadRecipe(file) {
   const etapes = [];
   for (const e of list(d.etapes)) {
     if (e && typeof e === "object") section = e.section || "";
-    else etapes.push({ section, texte: String(e) });
+    else if (e != null && String(e).trim()) etapes.push({ section, texte: String(e) });
+    if (e && typeof e === "object" && Object.keys(e).some((k) => k !== "section")) fail("une étape est soit un texte, soit { section: Titre } (texte avec « : » ? mets-le entre guillemets)");
   }
   if (!etapes.length) fail("etapes manquantes");
   if (d.photo && !fs.existsSync(path.join(ROOT, "photos", d.photo))) fail(`photo introuvable : photos/${d.photo}`);
@@ -100,7 +124,7 @@ function loadRecipe(file) {
     de_qui: d.de_qui || "",
     signature: d.signature || "",
     source: d.source || "",
-    portions: { nombre: d.portions.nombre, unite: d.portions.unite, environ: !!d.portions.environ },
+    portions: { nombre: d.portions.nombre, unite: d.portions.unite, environ: !!d.portions.environ, singulier: d.portions.singulier, pluriel: d.portions.pluriel },
     temps: d.temps || {},
     difficulte: d.difficulte || "",
     testee: d.testee,
@@ -117,11 +141,18 @@ function loadRecipe(file) {
 }
 
 const dir = path.join(ROOT, "recettes");
-const recipes = fs
-  .readdirSync(dir)
-  .filter((f) => f.endsWith(".yaml"))
-  .map((f) => loadRecipe(path.join(dir, f)))
-  .sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+let recipes;
+try {
+  recipes = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".yaml"))
+    .map((f) => loadRecipe(path.join(dir, f)))
+    .sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+} catch (e) {
+  // A recipe file is wrong: say which one and why, and publish nothing
+  console.error(`✖ ${e.message}`);
+  process.exit(1);
+}
 
 const statut = (r) => (r.testee === true ? "Testée" : r.testee === false ? "À essayer" : "");
 const mainTime = (r) => r.temps.total || r.temps.cuisson || "";
@@ -138,15 +169,15 @@ const page = ({ title, name, style = "", body, data }) => `<!DOCTYPE html>
 <meta name="theme-color" content="#ffffff">
 <title>${esc(title)}</title>
 <link rel="icon" href="${FAVICON}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="apple-touch-icon" href="/assets/icons/icon-180.png">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body data-page="${name}"${style ? ` style="${style}"` : ""}>
 ${body}
-<script type="application/json" id="data">${json(data)}</script>
-<script type="module" src="/assets/app.js"></script>
+${data ? `<script type="application/json" id="data">${json(data)}</script>
+<script type="module" src="/assets/app.js"></script>` : ""}
 </body>
 </html>
 `;
@@ -249,23 +280,23 @@ function recipePage(r) {
           ? `<div class="prep">
         <h2 class="small">Avant de commencer</h2>
         <p class="hint">À sortir, peser et couper avant d’allumer le feu.</p>
-        ${r.mise_en_place.map((t) => `<label class="check"><input type="checkbox"><span>${esc(t)}</span></label>`).join("")}
+        ${r.mise_en_place.map((t, i) => `<label class="check"><input type="checkbox" data-prep="${i}"><span>${esc(t)}</span></label>`).join("")}
       </div>`
           : ""
       }
       <h2>Préparation</h2>
-      <p class="scale-note" id="scale-note" hidden>Les quantités citées dans les étapes restent celles de la recette de base (${esc(portionsText(r.portions, r.portions.nombre))}).</p>
+      <p class="scale-note" id="scale-note" hidden>Les quantités citées dans les étapes et entre parenthèses restent celles de la recette de base (${esc(portionsText(r.portions, r.portions.nombre))}).</p>
       <ol class="steps">${steps}</ol>
     </section>
   </div>
 
-  <div class="boxes">
+  ${r.notes.length || r.variantes.length ? `<div class="boxes">
     ${box("Notes et astuces", r.notes, "tint")}
     ${box("Variantes", r.variantes, "line")}
-  </div>
+  </div>` : ""}
   ${r.de_qui || r.source ? `<p class="source">${[r.de_qui && `De : ${esc(r.de_qui)}`, r.source && `Source : ${esc(r.source)}`].filter(Boolean).join(" · ")}</p>` : ""}
 </main>
-<div id="cuisine" class="cuisine" hidden></div>`;
+<dialog id="cuisine" class="cuisine" aria-label="Mode cuisine"></dialog>`;
 
   return page({
     title: `${r.titre} — ${SITE}`,
@@ -294,7 +325,7 @@ function homePage() {
   const row = (r) => {
     const cat = CATS[r.cat];
     const facets = Object.fromEntries(FACETS.map(([label, get]) => [label, get(r)]));
-    const search = [r.titre, r.accroche, r.origine, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
+    const search = [r.titre, r.accroche, cat.label, r.origine, r.signature, r.de_qui, ...r.regime, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
     const meta = [portionsText(r.portions, r.portions.nombre), mainTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
     return `
       <a class="row" href="/${r.slug}" data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}">
@@ -365,7 +396,8 @@ function shoppingPage() {
   <header class="courses-head">
     <p class="kicker ink">Mode courses</p>
     <h1>Liste de courses</h1>
-    <p class="deck" id="summary"></p>
+    <p class="deck no-print" id="summary"></p>
+    <p class="plain print-only" id="for"></p>
   </header>
   <section class="no-print">
     <span class="field">Plats au menu</span>
@@ -389,6 +421,24 @@ function shoppingPage() {
   };
   return page({ title: `Liste de courses — ${SITE}`, name: "courses", body, data });
 }
+
+// --- Not-found page (holds no recipe text, so it stays unencrypted) --------------------
+const notFoundPage = () =>
+  page({
+    title: `Page introuvable — ${SITE}`,
+    name: "introuvable",
+    body: `
+<main class="page narrow">
+  <nav class="top"><span>${SITE}</span></nav>
+  <div class="rule ink"></div>
+  <header class="courses-head">
+    <p class="kicker ink">Erreur 404</p>
+    <h1>Page introuvable</h1>
+    <p class="deck">Cette recette n’existe pas, ou son adresse a changé.</p>
+  </header>
+  <div class="actions"><a class="btn primary" href="/">Toutes les recettes</a></div>
+</main>`,
+  });
 
 // --- Plain copies for Google Drive ----------------------------------------------
 function driveCopy(r) {
@@ -452,7 +502,7 @@ fs.mkdirSync(STAGE, { recursive: true });
 fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
 for (const r of recipes) {
-  if (["index", "courses", "assets", "photos"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "courses", "assets", "photos", "404"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 
@@ -464,6 +514,7 @@ const copyAssets = (out) => {
 
 if (CLEAR) {
   copyAssets(STAGE);
+  fs.writeFileSync(path.join(STAGE, "404.html"), notFoundPage());
   console.log(`✔ Aperçu en clair : ${recipes.length} recettes dans apercu/ (ne jamais publier ce dossier)`);
   process.exit(0);
 }
@@ -499,6 +550,7 @@ if (fs.existsSync(nested)) {
   fs.rmSync(nested, { recursive: true, force: true });
 }
 copyAssets(DIST);
+fs.writeFileSync(path.join(DIST, "404.html"), notFoundPage());
 fs.rmSync(STAGE, { recursive: true, force: true });
 
 console.log(`✔ ${recipes.length} recettes + accueil + liste de courses chiffrés dans dist/`);

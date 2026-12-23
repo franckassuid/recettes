@@ -32,7 +32,7 @@ button, input { font: inherit; color: inherit; }
 /* --- Top band --- */
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: -16px;
   font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
-.top a { text-decoration: none; padding: 12px 0; }
+.top a { text-decoration: none; padding: 13px 0; min-height: 44px; display: inline-flex; align-items: center; }
 .top a:hover { color: var(--mute); }
 .with-icon { display: inline-flex; align-items: center; gap: 8px; }
 @media (max-width: 759px) { .top { font-size: 12px; letter-spacing: .1em; flex-wrap: nowrap; } .top .long { display: none; } }
@@ -116,7 +116,9 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .source { font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 16px; }
 
 /* --- Cooking mode: one step at a time, large --- */
-.cuisine { position: fixed; inset: 0; z-index: 50; background: var(--paper); display: flex; justify-content: center; overflow: hidden; }
+.cuisine { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--paper); color: var(--ink); overflow: hidden; }
+.cuisine[open] { display: flex; justify-content: center; }
 .cuisine-in { width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; }
 .cuisine-top { padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px; }
 .cuisine-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -127,9 +129,10 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .tabs button { min-height: 50px; padding: 0 4px; border: 0; border-bottom: 4px solid transparent; background: none; font-size: 15px; font-weight: 700; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-bottom-color: var(--cat); }
 .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 8px; }
-.pane .check, .pane .line { min-height: 56px; border-bottom: 1px dotted var(--dots); font-size: 18px; }
-.line { display: grid; grid-template-columns: 24px 104px minmax(0, 1fr); gap: 12px; align-items: center; cursor: pointer; }
-.line b { font-weight: 700; }
+.pane > * { flex-shrink: 0; }  /* a long list scrolls, its rows are never squeezed */
+.pane .check, .pane .line { min-height: 56px; padding: 8px 0; border-bottom: 1px dotted var(--dots); font-size: 18px; }
+.pane .line { display: grid; grid-template-columns: 24px 104px minmax(0, 1fr); gap: 12px; align-items: center; cursor: pointer; }
+.pane .line b { font-weight: 700; }
 .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .progress-head b { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
 .progress-head span { font-size: 13px; color: var(--mute); }
@@ -188,7 +191,7 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
   border: 0; background: none; color: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
 .dish .pick small { font-size: 14px; font-weight: 400; white-space: nowrap; }
 .dish .por { display: flex; align-items: center; gap: 2px; padding-right: 6px; font-size: 14px; white-space: nowrap; }
-.dish .por button { width: 40px; height: 44px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+.dish .por button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
 .aisle { display: flex; flex-direction: column; margin-top: 4px; }
 .aisle-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
 .aisle-head h2 { font: 700 14px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
@@ -208,31 +211,58 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 
 /* --- PDF export: the same page on A4, without the controls --- */
 @media print {
-  @page { size: A4; margin: 14mm 15mm; }
-  body { font-size: 11pt; }
+  @page { size: A4; margin: 9mm 13mm; }
+  body { font-size: 9.5pt; line-height: 1.35; }
   .no-print, .cuisine { display: none !important; }
   .print-only { display: flex !important; }
-  .page { max-width: none; padding: 0; gap: 16pt; }
-  .top { margin-bottom: -8pt; font-size: 8pt; }
-  .rule { height: 4pt; }
-  .head h1 { font-size: 40pt; }
-  .head .deck { font-size: 14pt; }
-  .photo { max-width: 60mm; }
-  .meta { padding: 8pt 0; gap: 8pt 20pt; }
+  p.print-only#for { display: block !important; }
+  .page, .page.narrow { max-width: none; padding: 0; gap: 6pt; }
+  .top { margin-bottom: -5pt; font-size: 7.5pt; }
+  .rule { height: 3pt; }
+  .kicker, h3.group { font-size: 8pt; }
+  .head { gap: 12pt 24pt; }
+  .head h1, .courses-head h1 { font-size: 27pt; }
+  .head .deck, .deck { font-size: 12pt; }
+  /* stamp beside the title: one line of height saved, enough to keep a family dish on one sheet */
+  .head-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16pt; row-gap: 5pt; align-items: start; }
+  .head-text > * { grid-column: 1; }
+  .head-text > .stamp { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 4pt 9pt; }
+  .stamp b { font-size: 9pt; }
+  .stamp span { font-size: 7pt; }
+  .photo { max-width: 52mm; }
+  .meta { padding: 5pt 0; gap: 5pt 20pt; }
   .cell.portions { flex: 2 1 150pt; }
-  .val, .stepper output { font-size: 14pt; }
-  h2 { font-size: 17pt; }
-  h2.small, .box h2 { font-size: 13pt; }
-  .cols { flex-wrap: nowrap; gap: 24pt; }
-  .col-ing { flex: 0 0 34%; }
-  .ings li { grid-template-columns: 62pt minmax(0, 1fr); padding: 4pt 0; font-size: 10.5pt; }
-  .steps { gap: 8pt; }
-  .steps .step { padding-bottom: 8pt; break-inside: avoid; }
-  .steps .num { font-size: 22pt; flex-basis: 24pt; }
-  .prep, .box { break-inside: avoid; padding: 10pt 12pt; }
-  .prep .check { min-height: 0; padding: 4pt 0; font-size: 10.5pt; }
-  .item { min-height: 0; padding: 5pt 0; break-inside: avoid; }
-  .aisle-head { break-after: avoid; }
-  .scale-note { background: none; padding: 0; }
+  .lab, .field { font-size: 7pt; }
+  .val, .stepper output { font-size: 12pt; }
+  .tags span { font-size: 8pt; padding: 2pt 8pt; }
+  h2 { font-size: 14pt; }
+  h2.small, .box h2 { font-size: 11pt; }
+  h2, h3 { break-after: avoid; }
+  .col-ing h2.small { margin-top: 8pt; }
+  .cols { flex-wrap: nowrap; gap: 20pt; }
+  .col-ing { flex: 0 0 33%; gap: 5pt; }
+  .col-steps { gap: 6pt; }
+  .ings li { grid-template-columns: 56pt minmax(0, 1fr); gap: 8pt; padding: 3pt 0; font-size: 9.5pt; break-inside: avoid; }
+  .plain { font-size: 9.5pt; }
+  .steps { gap: 5pt; }
+  .steps .step { gap: 9pt; padding-bottom: 5pt; break-inside: avoid; }
+  .steps .num { font-size: 17pt; flex-basis: 20pt; }
+  .steps .section h3 { margin-top: 4pt; }
+  .prep { padding: 8pt 10pt 5pt; margin-bottom: 4pt; break-inside: avoid; }
+  .prep .hint { font-size: 8.5pt; margin-bottom: 2pt; }
+  .prep .check, .check { min-height: 0; padding: 2.5pt 0; font-size: 9.5pt; grid-template-columns: 11pt minmax(0, 1fr); gap: 7pt; }
+  .check input, .item input { width: 9pt; height: 9pt; }
+  .boxes { gap: 8pt; }
+  .box { padding: 6pt 10pt; gap: 3pt; font-size: 9.5pt; break-inside: avoid; }
+  .source { font-size: 7.5pt; padding-top: 3pt; }
+  .scale-note { background: none; padding: 0; font-size: 8.5pt; }
+  /* shopping list: two columns, one aisle never cut in two */
+  #aisles { display: block; columns: 2; column-gap: 22pt; }
+  .aisle { break-inside: avoid; margin: 0 0 12pt; }
+  .aisle-head h2 { font-size: 8pt; }
+  .item { min-height: 0; padding: 3pt 0; gap: 7pt; grid-template-columns: 11pt minmax(0, 1fr) auto; }
+  .item .what b { font-size: 9.5pt; }
+  .item .what small { font-size: 7pt; }
+  .item .qty { font-size: 9.5pt; max-width: 110pt; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

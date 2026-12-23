@@ -3,7 +3,7 @@ categorie: dessert
 accroche: Petites boules de mochi à la farine de riz gluant.
 origine: Cuisine japonaise
 source: "Fiche « Ramen et mochi », retranscrite des notes d’origine (Drive, dossier Recettes)"
-portions: { nombre: 1, unite: petite quantité de base }
+portions: { nombre: 1, unite: petite quantité de base, pluriel: petites quantités de base }
 regime: vegan
 materiel: [casserole]
 
