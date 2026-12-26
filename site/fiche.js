@@ -13,9 +13,13 @@ export const ICON = {
   filters: svg(`<path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/>`),
 };
 
-// Line drawing of a category, shown when a recipe has no photo
-export const drawing = (icon, size) =>
-  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg>`;
+// The Laulau Kikikuisine logo of the top band, a link to the home page: the whole logo,
+// or (compact) the symbol alone on a phone, where other links share the band
+export const brand = (compact = true) =>
+  `<a class="brand${compact ? " compact" : ""}" href="/" aria-label="Laulau Kikikuisine, toutes les recettes"><img class="brand-full" src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"><img class="brand-mark" src="/assets/branding/favicon.svg" alt="" width="36" height="36"></a>`;
+
+// The fork and the spoon of the logo stand in for a recipe that has no photo yet
+export const mascot = `<img src="/assets/branding/symbole-orange.svg" alt="">`;
 
 // 90 -> "1 h 30", 45 -> "45 min", 1.5 -> "1 min 30", 1/3 -> "20 s"
 export function minutesText(m) {
@@ -53,7 +57,7 @@ export function stepExtras(step, n, titre) {
   return `${step.info ? `<small class="info">${esc(step.info)}</small>` : ""}${timers ? `<span class="timers no-print">${timers}</span>` : ""}`;
 }
 
-// v: { kicker, titre, accroche, origine, signature, photo, icone, portions, meta, heure, tags,
+// v: { kicker, titre, accroche, origine, signature, photo, portions, meta, heure, tags,
 //      menu (a menu: portions are set per dish, on the list page), portionsTexte, groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
 export function ficheHtml(v) {
   const ingredients = v.groupes
@@ -82,7 +86,8 @@ export function ficheHtml(v) {
   return `
 <main class="page">
   <nav class="top no-print">
-    <a href="/">← Toutes les recettes</a>
+    ${brand()}
+    <a href="/">← <span class="long">Toutes les </span>recettes</a>
     <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
   </nav>
   <p class="top print-only"><span>${esc(v.site[0])}</span><span>${esc(v.site[1])}</span></p>
@@ -96,7 +101,7 @@ export function ficheHtml(v) {
       ${v.accroche ? `<p class="deck">${esc(v.accroche)}</p>` : ""}
       ${stamp}
     </div>
-    ${v.photo ? `<img class="photo" src="/photos/${esc(v.photo)}" alt="${esc(v.titre)}">` : `<div class="drawing no-print">${drawing(v.icone, 96)}</div>`}
+    ${v.photo ? `<img class="photo" src="/photos/${esc(v.photo)}" alt="${esc(v.titre)}">` : `<div class="drawing no-print">${mascot}</div>`}
   </header>
 
   <section class="meta">

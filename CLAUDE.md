@@ -1,4 +1,4 @@
-# recettes — carnet de recettes de Franck
+# recettes — carnet de recettes de Franck (« Laulau Kikikuisine »)
 
 Site : https://recettes.franckassuid.fr (Vercel, protégé par mot de passe via StatiCrypt).
 Même mécanique que le dépôt `notions`, avec une différence : une recette n'est pas une
@@ -143,11 +143,29 @@ Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
   `assets/admin/` au build. Changer de version = changer ce numéro, puis retester un
   enregistrement en local.
 
+## Identité : Laulau Kikikuisine
+
+Le site porte la marque « Laulau Kikikuisine » (kit graphique fourni par Franck, décembre 2026).
+Proposition retenue : **le carnet chaleureux** — la mise en page et la typographie du carnet
+(Fraunces, Figtree) ne changent pas, seules les couleurs sont celles de la marque.
+
+- Fichiers du kit : `site/branding/` (logo horizontal, logo principal, symbole, favicon) et
+  `site/icons/` (icônes d'écran d'accueil). Ne pas les redessiner ni les déformer.
+- Palette, en tête de `site/style.css` : fond crème `#FFF6E7`, texte chocolat `#652705`,
+  filets en orange signature `#DA4608`. Sous du texte blanc (boutons, pastilles), toujours
+  l'orange profond `#B73508` : le signature est trop clair pour rester lisible.
+- Champs, boutons et encadrés sont blancs (`--card`) pour ressortir sur la crème.
+- Une couleur par catégorie est gardée (titres de section, tampons, numéros d'étape).
+- Le logo est dans la bande du haut de chaque page (`brand()` dans `site/fiche.js`) ; sur
+  téléphone, le symbole seul quand d'autres liens partagent la bande.
+- Recette sans photo : la mascotte (`mascot`), plus les dessins de catégorie.
+- À l'impression, le papier reste blanc.
+
 ## Photos
 
 - La photo de Franck d'abord (envoyée par `/admin`). Recette sans photo : chercher une photo
   **libre** sur Unsplash ou Pexels (jamais ailleurs : blogs, Marmiton, Instagram), et ne la
-  garder que si elle ressemble vraiment au plat. Sinon le dessin de la catégorie reste.
+  garder que si elle ressemble vraiment au plat. Sinon la mascotte du logo tient la place.
 - Une photo de banque d'images s'appelle `photos/stock-<slug>.webp` (1600 px max, WebP) et la
   recette dit d'où elle vient :
   ```yaml

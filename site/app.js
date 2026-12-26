@@ -1,7 +1,7 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras } from "./fiche.js";
+import { ficheHtml, stepExtras, brand } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
 
 const data = JSON.parse(document.getElementById("data").textContent);
@@ -508,7 +508,7 @@ function ensemble() {
     document.title = `Cuisiner ensemble — ${data.site[0]}`;
     root.innerHTML = `
 <main class="page narrow">
-  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/courses" class="with-icon"><span>Liste de courses</span></a></nav>
+  <nav class="top no-print">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a><a href="/courses" class="with-icon"><span><span class="long">Liste de </span>courses</span></a></nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Plusieurs plats</p>

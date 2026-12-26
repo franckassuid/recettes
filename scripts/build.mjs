@@ -11,15 +11,15 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
-import { ficheHtml, ICON, drawing as draw } from "../site/fiche.js";
+import { ficheHtml, ICON, brand, mascot } from "../site/fiche.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLEAR = process.argv.includes("--clair");
 const DRIVE = process.argv.includes("--drive");
 const DIST = path.join(ROOT, "dist");
 const STAGE = path.join(ROOT, CLEAR ? "apercu" : ".stage");
-const SITE = "Carnet de recettes";
-const SUBTITLE = "La table familiale";
+const SITE = "Laulau Kikikuisine"; // the brand (logo and colours: site/branding/, from the brand kit)
+const SUBTITLE = "Carnet de recettes";
 const URL_SITE = "https://recettes.franckassuid.fr";
 const REPO = "franckassuid/recettes"; // where the admin page commits
 
@@ -54,7 +54,6 @@ const esc = (s) =>
 const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const plural = (n, s, p) => `${n} ${n > 1 ? p : s}`;
-const drawing = (cat, size) => draw(cat.icon, size);
 
 // --- Recipes ------------------------------------------------------------------
 // Every key a recipe file may use. Anything else stops the build with a clear message.
@@ -189,7 +188,9 @@ const statut = (r) => (r.testee === true ? "Testée" : r.testee === false ? "À 
 const mainTime = (r) => r.temps.total || r.temps.cuisson || "";
 
 // --- Shared layout --------------------------------------------------------------
-const FAVICON = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%231B1A17'/><text x='32' y='46' font-family='Georgia,serif' font-size='40' text-anchor='middle' fill='%23ffffff'>R</text></svg>`;
+const FAVICON = `<link rel="icon" href="/assets/branding/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/assets/branding/favicon.svg">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">`;
 
 const page = ({ title, name, style = "", body, data }) => `<!DOCTYPE html>
 <html lang="fr">
@@ -197,10 +198,9 @@ const page = ({ title, name, style = "", body, data }) => `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#FFF6E7">
 <title>${esc(title)}</title>
-<link rel="icon" href="${FAVICON}">
-<link rel="apple-touch-icon" href="/assets/icons/icon-180.png">
+${FAVICON}
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/style.css">
@@ -219,7 +219,6 @@ function recipePage(r) {
   const body = ficheHtml({
     site: [SITE, SUBTITLE],
     kicker: cat.label,
-    icone: cat.icon,
     titre: r.titre,
     accroche: r.accroche,
     origine: r.origine,
@@ -275,7 +274,7 @@ function homePage() {
     return `
       <div class="row" data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}">
         <a class="row-link" href="/${r.slug}">
-        ${r.photo ? `<img class="thumb" src="/photos/${esc(r.photo)}" alt="">` : `<span class="thumb">${drawing(cat, 44)}</span>`}
+        ${r.photo ? `<img class="thumb" src="/photos/${esc(r.photo)}" alt="">` : `<span class="thumb">${mascot}</span>`}
         <span class="row-text">
           <span class="row-head"><span class="row-title">${esc(r.titre)}</span><span class="leader" aria-hidden="true"></span><span class="row-meta">${esc(meta)}</span></span>
           <span class="row-sub"><span>${esc(r.accroche)}</span>${r.origine ? `<span class="mini-stamp">${esc(r.origine)}</span>` : ""}</span>
@@ -298,7 +297,7 @@ function homePage() {
   const body = `
 <main class="page">
   <nav class="top">
-    <span>Carnet<span class="long"> de recettes · ${SUBTITLE}</span></span>
+    ${brand(false)}
     <span class="top-links">
       <a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span><span class="badge" id="menu-count" hidden></span></a>
       <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
@@ -342,7 +341,7 @@ function homePage() {
 function shoppingPage() {
   const body = `
 <main class="page narrow">
-  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/ensemble" class="with-icon">${ICON.clock}<span>Cuisiner ensemble</span></a></nav>
+  <nav class="top no-print">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a><a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span></a></nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Mode courses</p>
@@ -407,7 +406,7 @@ const notFoundPage = () =>
     name: "introuvable",
     body: `
 <main class="page narrow">
-  <nav class="top"><span>${SITE}</span></nav>
+  <nav class="top">${brand(false)}</nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Erreur 404</p>
@@ -427,7 +426,7 @@ const timerTestPage = () =>
     name: "test",
     body: `
 <main class="page narrow">
-  <nav class="top"><a href="/">← Toutes les recettes</a></nav>
+  <nav class="top">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a></nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Test</p>
@@ -555,7 +554,7 @@ const adminPage = () => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>${esc(SITE)} — admin</title>
-<link rel="apple-touch-icon" href="/assets/icons/icon-180.png">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 </head>
 <body>
 <script>window.CMS_MANUAL_INIT = true;</script>
