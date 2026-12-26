@@ -188,9 +188,11 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
   Toujours l'entourer d'un `<span>`.
 - Recette sans photo : la mascotte crème sur la couleur de la catégorie (cartes), la mascotte
   animée sur la fiche ; plus les dessins de catégorie.
-- Accueil et page des recettes sont en cartes arrondies (rayon 16 à 26 px, boutons en pilule,
-  contour `--edge`). Les fiches, la liste de courses et « Ensemble » gardent les angles droits
-  du carnet.
+- Tout le carnet est en formes arrondies : cartes et encadrés (rayon 16 à 26 px, ombre douce
+  au lieu d'un cadre), boutons et champs en pilule, contour clair `--edge`. Pas d'angle droit
+  ni de cadre chocolat sur un bouton ou un encadré, page de mot de passe comprise. Le tampon
+  d'origine et les filets de section restent ceux du carnet. À l'impression, les encadrés
+  retrouvent un filet fin (une ombre ne s'imprime pas).
 - À l'impression, le papier reste blanc.
 
 ### Animations de la marque
