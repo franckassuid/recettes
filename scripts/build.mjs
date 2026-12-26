@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
-import { ficheHtml, ICON, topNav, tabBar, mascot } from "../site/fiche.js";
+import { ficheHtml, ICON, topNav, tabBar } from "../site/fiche.js";
 import { duo, duoSeul, reveal } from "../site/animations.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -289,126 +289,109 @@ const FACETS = [
   ["Statut", (r) => list(statut(r) || null)],
 ];
 
-function recipesPage() {
-  const used = Object.keys(CATS).filter((c) => recipes.some((r) => r.cat === c));
-  const groups = FACETS.map(([label, get]) => ({ label, values: [...new Set(recipes.flatMap(get))] })).filter((g) => g.values.length);
-
-  const row = (r) => {
-    const cat = CATS[r.cat];
-    const facets = Object.fromEntries(FACETS.map(([label, get]) => [label, get(r)]));
-    const search = [r.titre, r.accroche, cat.label, r.origine, r.signature, r.de_qui, ...r.regime, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
-    const meta = [portionsText(r.portions, r.portions.nombre), mainTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
-    return `
-      <div class="row" data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}">
-        <a class="row-link" href="/${r.slug}">
-        ${r.photo ? `<img class="thumb" src="/photos/${esc(r.photo)}" alt="">` : `<span class="thumb">${mascot}</span>`}
-        <span class="row-text">
-          <span class="row-head"><span class="row-title">${esc(r.titre)}</span><span class="leader" aria-hidden="true"></span><span class="row-meta">${esc(meta)}</span></span>
-          <span class="row-sub"><span>${esc(r.accroche)}</span>${r.origine ? `<span class="mini-stamp">${esc(r.origine)}</span>` : ""}</span>
-        </span>
-        </a>
-        <button type="button" class="row-add" data-add="${r.slug}" data-n="${r.portions.nombre}" aria-pressed="false" aria-label="Ajouter ${esc(r.titre)} à ma liste" title="Ajouter à ma liste"></button>
+// A recipe as a card: its photo, or a cover in the colour of its category with the two
+// mascots of the logo, then its name and one line. The whole card is the link; the + (list
+// page only) sits on the cover.
+const cardMeta = (r) => [portionsText(r.portions, r.portions.nombre), mainTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
+// Two shades per category, so that a row of recipes without photos is not a wall of one colour
+const altCover = (r) => recipes.filter((x) => x.cat === r.cat && !x.photo).indexOf(r) % 2 === 1;
+const coverHtml = (r) =>
+  r.photo
+    ? `<span class="cover"><img src="/photos/${esc(r.photo)}" alt="" loading="lazy"></span>`
+    : `<span class="cover plain${altCover(r) ? " alt" : ""}"><img src="/assets/branding/symbole-creme.svg" alt=""></span>`;
+const cardHtml = (r, { add = false, attrs = "" } = {}) => `
+      <div class="card" style="--cat:${CATS[r.cat].color}"${attrs}>
+        <a class="card-link" href="/${r.slug}">
+          ${coverHtml(r)}
+          <b class="card-title">${esc(r.titre)}</b>
+          <span class="card-meta">${esc(cardMeta(r))}</span>
+        </a>${add ? `
+        <span class="card-over"><button type="button" class="row-add" data-add="${r.slug}" data-n="${r.portions.nombre}" aria-pressed="false" aria-label="Ajouter ${esc(r.titre)} à ma liste" title="Ajouter à ma liste"></button></span>` : ""}
       </div>`;
+const usedCats = () => Object.keys(CATS).filter((c) => recipes.some((r) => r.cat === c));
+
+// --- All the recipes ------------------------------------------------------------
+// A grid of cards. On the page: the search field and one line of categories. Every other
+// filter is in a sheet that rises from the bottom, behind "Filtrer".
+function recipesPage() {
+  const groups = FACETS.map(([label, get]) => ({ label, values: [...new Set(recipes.flatMap(get))] })).filter((g) => g.values.length);
+  const card = (r) => {
+    const facets = Object.fromEntries(FACETS.map(([label, get]) => [label, get(r)]));
+    const search = [r.titre, r.accroche, CATS[r.cat].label, r.origine, r.signature, r.de_qui, ...r.regime, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
+    return cardHtml(r, { add: true, attrs: ` data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}"` });
   };
-
-  const sections = used
-    .map((c) => {
-      const items = recipes.filter((r) => r.cat === c);
-      return `
-    <section class="cat" data-section="${c}" style="--cat:${CATS[c].color}">
-      <div class="cat-head"><h2>${CATS[c].plural}</h2><span data-count>${plural(items.length, "recette", "recettes")}</span></div>${items.map(row).join("")}
-    </section>`;
-    })
-    .join("");
-
   const body = `
 <main class="page">
   ${topNav("recettes")}
   <div class="rule ink"></div>
 
-  <header class="home-head">
-    <h1>Toutes les recettes</h1>
-    <span class="home-side">
-      <span id="count">${plural(recipes.length, "recette", "recettes")}</span>
-      <button type="button" id="loupe" class="round" aria-expanded="false" aria-controls="tools">${ICON.search}<span class="sr-only">Chercher et filtrer</span><span class="badge" id="loupe-n" hidden></span><span class="sr-only" id="loupe-t"></span></button>
-    </span>
+  <header class="list-head">
+    <h1>Recettes</h1>
+    <span id="count" aria-live="polite">${plural(recipes.length, "recette", "recettes")}</span>
   </header>
 
-  <div class="tools" id="tools" hidden>
-    <label class="field" for="q">Chercher une recette ou un ingrédient</label>
-    <input id="q" type="search" autocomplete="off" placeholder="pkaïla, semoule…">
-    <div class="chips" role="toolbar" aria-label="Filtrer par catégorie">
-      <button type="button" class="chip" data-cat="" aria-pressed="true"><i></i>Toutes</button>
-      ${used.map((c) => `<button type="button" class="chip" data-cat="${c}" aria-pressed="false" style="--cat:${CATS[c].color}"><i></i>${CATS[c].plural}</button>`).join("\n      ")}
+  <div class="tools">
+    <div class="searchbar">
+      ${ICON.search}
+      <label class="sr-only" for="q">Chercher une recette ou un ingrédient</label>
+      <input id="q" type="search" autocomplete="off" placeholder="Recette ou ingrédient">
+      <button type="button" id="filtrer" class="pill" aria-haspopup="dialog">${ICON.filters}<span>Filtrer</span><span class="badge" id="filtres-n" hidden></span></button>
     </div>
+    <div class="chips line" role="toolbar" aria-label="Catégories">
+      <button type="button" class="chip" data-cat="" aria-pressed="true">Tout</button>
+      ${usedCats().map((c) => `<button type="button" class="chip" data-cat="${c}" aria-pressed="false">${CATS[c].plural}</button>`).join("\n      ")}
+    </div>
+  </div>
+
+  <div class="grid" id="grid">${recipes.slice().sort((a, b) => Object.keys(CATS).indexOf(a.cat) - Object.keys(CATS).indexOf(b.cat)).map(card).join("")}
+  </div>
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Aucune recette ne correspond.</p><button type="button" class="btn" id="reset">Tout afficher</button></div>
+
+  <dialog id="filtres" class="sheet" aria-labelledby="filtres-titre">
+    <div class="sheet-in">
+    <span class="sheet-handle" aria-hidden="true"></span>
+    <div class="sheet-head"><h2 id="filtres-titre">Filtrer</h2><button type="button" id="clear" class="link">Tout effacer</button></div>
     <div id="panel" class="panel">
       ${groups
         .map(
           (g) => `<div class="group-f"><span class="field">${g.label}</span><div class="opts">${g.values
-            .map((v) => `<button type="button" class="chip small" data-group="${esc(g.label)}" data-value="${esc(v)}" aria-pressed="false">${esc(v)}</button>`)
+            .map((v) => `<button type="button" class="chip" data-group="${esc(g.label)}" data-value="${esc(v)}" aria-pressed="false">${esc(v)}</button>`)
             .join("")}</div></div>`
         )
         .join("\n      ")}
     </div>
-    <button type="button" id="clear" class="link" hidden>Tout effacer</button>
-  </div>
-  ${sections}
-  <div class="empty" id="empty" hidden>${duoSeul}<p>Aucune recette ne correspond à ces filtres.</p></div>
+    <button type="button" class="btn primary" id="voir">Voir les ${recipes.length} recettes</button>
+    </div>
+  </dialog>
 </main>`;
-  return page({ title: `Toutes les recettes — ${SITE}`, name: "recettes", body, data: {} });
+  return page({ title: `Recettes — ${SITE}`, name: "recettes", body, data: {} });
 }
 
 // --- Home page ------------------------------------------------------------------
-// Not a catalogue: one idea for today (picked in the browser, another on demand), what is in
-// my list, then ways into the recipes, by category and by craving.
+// A shop window, not a catalogue: the idea of the day in large (picked in the browser, a new
+// one each day), then one row of cards to swipe per category.
 function homePage() {
-  const used = Object.keys(CATS).filter((c) => recipes.some((r) => r.cat === c));
-  const to = (group, value) => `/recettes#${encodeURIComponent(group)}=${encodeURIComponent(value)}`;
-  const counted = (values) => [...values.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
-  // Cravings: the diets, then the most used labels
-  const envies = [...counted(recipes.flatMap((r) => r.regime)).map(([v]) => ["Régime", v]), ...counted(recipes.flatMap((r) => r.etiquettes)).slice(0, 6).map(([v]) => ["Étiquettes", v])];
-  const body = `
-<main class="page">
-  ${topNav("accueil")}
-  <div class="rule ink"></div>
-
-  <header class="courses-head">
-    <p class="kicker ink">${esc(SUBTITLE)}</p>
-    <h1>Qu’est-ce qu’on mange\u00a0?</h1>
-  </header>
-
-  <section class="idea" id="idea" aria-live="polite"></section>
-
-  <section class="mylist" id="mylist" hidden>
-    <h2 class="small">Ma liste</h2>
-    <p id="mylist-text"></p>
-    <div class="actions wide"><a class="btn primary" href="/ensemble">Générer mon mix</a><a class="btn" href="/courses">${ICON.basket}Liste de courses</a></div>
-  </section>
-
-  <section class="home-block">
-    <h2 class="small">Par catégorie</h2>
-    <div class="tiles">
-      ${used.map((c) => `<a class="tile" href="/recettes#cat=${c}" style="--cat:${CATS[c].color}"><b>${CATS[c].plural}</b><span>${plural(recipes.filter((r) => r.cat === c).length, "recette", "recettes")}</span></a>`).join("\n      ")}
+  // A category with fewer than three recipes shares the last row with the other small ones
+  const big = usedCats().filter((c) => recipes.filter((r) => r.cat === c).length >= 3);
+  const small = usedCats().filter((c) => !big.includes(c));
+  const rail = (title, href, items) => `
+  <section class="rail">
+    <div class="rail-head"><h2>${title}</h2><a href="${href}">Tout voir</a></div>
+    <div class="rail-row">${[...items.filter((r) => r.photo), ...items.filter((r) => !r.photo)].slice(0, 8).map((r) => cardHtml(r)).join("")}
     </div>
-  </section>
+  </section>`;
+  const body = `
+<main class="page home">
+  ${topNav("accueil", `<a class="round" href="/recettes#chercher" aria-label="Chercher une recette">${ICON.search}</a>`)}
+  <div class="rule ink"></div>
+  <h1 class="sr-only">Qu’est-ce qu’on mange\u00a0?</h1>
 
-  ${envies.length ? `<section class="home-block">
-    <h2 class="small">Par envie</h2>
-    <div class="tags">${envies.map(([g, v]) => `<a href="${to(g, v)}">${esc(v)}</a>`).join("")}</div>
-  </section>` : ""}
-
-  <div class="actions wide"><a class="btn" href="/recettes">${ICON.book}Toutes les recettes (${recipes.length})</a></div>
+  <section class="hero" id="idea" aria-live="polite"></section>
+  ${big.map((c) => rail(`Les ${CATS[c].plural.toLowerCase()}`, `/recettes#cat=${c}`, recipes.filter((r) => r.cat === c))).join("")}
+  ${small.length ? rail(`Les ${small.map((c) => CATS[c].plural.toLowerCase()).join(" et ")}`, small.length === 1 ? `/recettes#cat=${small[0]}` : "/recettes", recipes.filter((r) => small.includes(r.cat))) : ""}
 </main>`;
   const data = {
-    recettes: recipes.map((r) => ({
-      slug: r.slug,
-      titre: r.titre,
-      accroche: r.accroche,
-      categorie: CATS[r.cat].label,
-      couleur: CATS[r.cat].color,
-      photo: r.photo || "",
-      meta: [portionsText(r.portions, r.portions.nombre), mainTime(r)].filter(Boolean).join(" · "),
-    })),
+    recettes: recipes.map((r) => ({ slug: r.slug, titre: r.titre, accroche: r.accroche, couleur: CATS[r.cat].color, photo: r.photo || "", alt: altCover(r), meta: cardMeta(r) })),
   };
   return page({ title: `${SITE} — ${SUBTITLE}`, name: "accueil", body, data });
 }

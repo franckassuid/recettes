@@ -34,22 +34,20 @@ const count = `<span class="badge menu-count" hidden></span>`; // dishes in my l
 
 // On a computer: the band at the top of every page, logo then links. Words sit inside a plain
 // <span>: bare text in a flex link loses its spaces.
-export const topNav = (current = "") => `<nav class="top no-print" aria-label="Carnet">
+export const topNav = (current = "", more = "") => `<nav class="top no-print" aria-label="Carnet">
     ${brand()}
     <span class="top-links">
       ${PLACES.slice(1)
         .map(([key, href, icon, long, short]) => `<a href="${href}" class="with-icon"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span><span class="long">${long} </span>${short}</span>${key === "ensemble" ? count : ""}</a>`)
         .join("\n      ")}
     </span>
+    ${more}
   </nav>`;
 
 // On a phone: tabs at the bottom of the screen, like an app. Written once per page by the build.
 export const tabBar = (current = "") => `<nav class="tabbar no-print" aria-label="Onglets">
   ${PLACES.map(([key, href, icon, , label]) => `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span>${label}</span>${key === "ensemble" ? count : ""}</a>`).join("\n  ")}
 </nav>`;
-
-// The fork and the spoon of the logo stand in for a recipe that has no photo yet
-export const mascot = `<img src="/assets/branding/symbole-orange.svg" alt="">`;
 
 // 90 -> "1 h 30", 45 -> "45 min", 1.5 -> "1 min 30", 1/3 -> "20 s"
 export function minutesText(m) {

@@ -1,7 +1,7 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras, topNav, ICON } from "./fiche.js";
+import { ficheHtml, stepExtras, topNav } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
 import { duo, duoSeul, reveal, celebrate, pop } from "./animations.js";
 
@@ -234,47 +234,20 @@ const showCount = () => {
 };
 
 // --- Home -----------------------------------------------------------------------
-// One idea for today, the same all day long; "Une autre idée" draws another one.
+// The idea of the day, in large: the same recipe all day long, another one tomorrow.
 function accueil() {
   const all = data.recettes;
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
-  let current = all[day % all.length];
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const card = (r, drawing) => `
-    <a class="idea-pic${r.photo ? "" : " no-photo"}" href="/${r.slug}" tabindex="-1" aria-hidden="true">${!drawing && r.photo ? `<img src="/photos/${esc(r.photo)}" alt="">` : duoSeul}</a>
-    <div class="idea-text" style="--cat:${r.couleur}">
-      <p class="kicker">L’idée du jour · ${esc(r.categorie)}</p>
-      <h2><a href="/${r.slug}">${esc(r.titre)}</a></h2>
-      ${r.accroche ? `<p class="deck">${esc(r.accroche)}</p>` : ""}
-      ${r.meta ? `<p class="idea-meta">${esc(r.meta)}</p>` : ""}
-      <div class="actions wide"><a class="btn primary" href="/${r.slug}">Voir la recette</a>${all.length > 1 ? `<button type="button" class="btn" id="another">${ICON.again}Une autre idée</button>` : ""}</div>
-    </div>`;
-  const show = (r, drawing = false) => {
-    $("#idea").innerHTML = card(r, drawing);
-    $("#idea").classList.toggle("drawing-lots", drawing);
-    $("#another")?.addEventListener("click", another);
-  };
-  // The fork and the spoon take the place of the picture while the lots are drawn
-  const another = () => {
-    const others = all.filter((r) => r !== current);
-    current = others[Math.floor(Math.random() * others.length)];
-    if (calm) return show(current), $("#another")?.focus();
-    show(current, true);
-    setTimeout(() => {
-      show(current);
-      $("#another")?.focus();
-    }, 700);
-  };
-  show(current);
-
-  // My list, when it holds something: straight to the mix or to the shopping list
-  const bySlug = Object.fromEntries(all.map((r) => [r.slug, r]));
-  const mine = Object.keys(store.get("courses.plats", {})).filter((slug) => bySlug[slug]);
-  if (mine.length) {
-    $("#mylist").hidden = false;
-    $("#mylist-text").textContent = `${mine.length} ${mine.length > 1 ? "plats" : "plat"} : ${mine.map((slug) => bySlug[slug].titre).join(", ")}.`;
-  }
+  const r = all[day % all.length];
+  $("#idea").innerHTML = `
+    <a class="hero-card" href="/${r.slug}" style="--cat:${r.couleur}">
+      <span class="hero-pic${r.photo ? "" : ` plain${r.alt ? " alt" : ""}`}">${r.photo ? `<img src="/photos/${esc(r.photo)}" alt="">` : `<img src="/assets/branding/symbole-creme.svg" alt="">`}<span class="tag">L’idée du jour</span></span>
+      <span class="hero-text">
+        <b class="hero-title">${esc(r.titre)}</b>
+        ${r.accroche ? `<span class="hero-deck">${esc(r.accroche)}</span>` : ""}
+        <span class="hero-foot"><span class="card-meta">${esc(r.meta)}</span><span class="btn primary">Voir la recette</span></span>
+      </span>
+    </a>`;
 }
 
 // --- All the recipes --------------------------------------------------------------
@@ -300,7 +273,7 @@ function recettes() {
     });
   showList();
 
-  const rows = $$(".row").map((el) => ({ el, cat: el.dataset.cat, search: norm(el.dataset.search), facets: JSON.parse(el.dataset.facets) }));
+  const cards = $$("#grid .card").map((el) => ({ el, cat: el.dataset.cat, search: norm(el.dataset.search), facets: JSON.parse(el.dataset.facets) }));
   const active = {}; // group label -> Set of picked values
   let cat = "";
 
@@ -308,42 +281,36 @@ function recettes() {
     const q = norm($("#q").value);
     const groups = Object.entries(active).filter(([, set]) => set.size);
     let shown = 0;
-    for (const r of rows) {
+    for (const c of cards) {
       // Inside a group any value fits; across groups all must fit
-      const ok = (!cat || r.cat === cat) && (!q || r.search.includes(q)) && groups.every(([g, set]) => r.facets[g].some((v) => set.has(v)));
-      r.el.hidden = !ok;
+      const ok = (!cat || c.cat === cat) && (!q || c.search.includes(q)) && groups.every(([g, set]) => c.facets[g].some((v) => set.has(v)));
+      c.el.hidden = !ok;
       if (ok) shown++;
     }
-    for (const s of $$("section[data-section]")) {
-      const n = $$(".row:not([hidden])", s).length;
-      s.hidden = n === 0;
-      $("[data-count]", s).textContent = `${n} ${n > 1 ? "recettes" : "recette"}`;
-    }
-    // On the magnifying glass: how many things narrow the list, visible when it is closed
-    const picked = groups.reduce((sum, [, set]) => sum + set.size, 0) + (cat ? 1 : 0) + (q ? 1 : 0);
+    // On "Filtrer": how many filters of the sheet are on, since the sheet is closed most of the time
+    const picked = groups.reduce((sum, [, set]) => sum + set.size, 0);
     $("#count").textContent = `${shown} ${shown > 1 ? "recettes" : "recette"}`;
     $("#empty").hidden = shown > 0;
-    $("#loupe-n").textContent = picked;
-    $("#loupe-n").hidden = picked === 0;
-    $("#loupe-t").textContent = picked ? (picked > 1 ? " filtres actifs" : " filtre actif") : ""; // read after the number
+    $("#filtres-n").textContent = picked;
+    $("#filtres-n").hidden = picked === 0;
+    $("#filtrer").classList.toggle("on", picked > 0);
     $("#clear").hidden = picked === 0;
+    $("#voir").textContent = shown ? `Voir ${shown > 1 ? `les ${shown} recettes` : "la recette"}` : "Aucune recette";
   };
   const pickCat = (value) => {
     cat = value;
-    for (const x of $$(".chips .chip")) x.setAttribute("aria-pressed", String(x.dataset.cat === value));
+    for (const x of $$(".chips.line .chip")) x.setAttribute("aria-pressed", String(x.dataset.cat === value));
   };
-  // Search and filters sit behind the magnifying glass
-  const open = (on, focus = true) => {
-    $("#tools").hidden = !on;
-    $("#loupe").setAttribute("aria-expanded", String(on));
-    if (on && focus) $("#q").focus();
+  const clearSheet = () => {
+    for (const set of Object.values(active)) set.clear();
+    for (const b of $$("#panel .chip")) b.setAttribute("aria-pressed", "false");
   };
-  $("#loupe").addEventListener("click", () => open($("#tools").hidden));
 
   $("#q").addEventListener("input", apply);
-  for (const b of $$(".chips .chip"))
+  for (const b of $$(".chips.line .chip"))
     b.addEventListener("click", () => {
       pickCat(b.dataset.cat);
+      b.scrollIntoView({ block: "nearest", inline: "center" });
       apply();
     });
   for (const b of $$("#panel .chip"))
@@ -354,25 +321,37 @@ function recettes() {
       b.setAttribute("aria-pressed", String(on));
       apply();
     });
+
+  // The sheet of filters: a native dialog, so focus and Escape are handled by the browser
+  const sheet = $("#filtres");
+  $("#filtrer").addEventListener("click", () => sheet.showModal());
+  $("#voir").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (ev) => ev.target === sheet && sheet.close()); // a tap on the veil
   $("#clear").addEventListener("click", () => {
-    for (const set of Object.values(active)) set.clear();
-    for (const b of $$("#panel .chip")) b.setAttribute("aria-pressed", "false");
+    clearSheet();
+    apply();
+  });
+  $("#reset").addEventListener("click", () => {
+    clearSheet();
     pickCat("");
     $("#q").value = "";
     apply();
   });
 
-  // Coming from the home page: /recettes#cat=dessert, /recettes#Étiquettes=Grande%20tablée
+  // Coming from the home page: /recettes#cat=dessert, /recettes#Étiquettes=Grande%20tablée,
+  // /recettes#chercher (the magnifying glass)
   const fromAddress = () => {
     const [key, value] = location.hash.slice(1).split("=").map((s) => decodeURIComponent(s || ""));
-    const chip = key === "cat" ? $$(".chips .chip").find((b) => b.dataset.cat === value && value) : $$("#panel .chip").find((b) => b.dataset.group === key && b.dataset.value === value);
-    if (!chip) return;
-    $("#clear").click();
-    open(true, false);
-    chip.click();
+    const chip = key === "cat" ? $$(".chips.line .chip").find((b) => b.dataset.cat === value && value) : $$("#panel .chip").find((b) => b.dataset.group === key && b.dataset.value === value);
+    if (key === "chercher") $("#q").focus();
+    else if (chip) {
+      $("#reset").click();
+      chip.click();
+    } else return;
     history.replaceState(null, "", location.pathname); // a reload or a tap on "Recettes" shows them all again
   };
   addEventListener("hashchange", fromAddress);
+  apply();
   fromAddress();
 }
 

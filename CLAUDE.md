@@ -16,13 +16,20 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
 
 ## Les pages
 
-- `/` — **Accueil** : « Qu'est-ce qu'on mange ? ». L'idée du jour (la même toute la journée,
-  « Une autre idée » en tire une au sort), « Ma liste » quand elle n'est pas vide, puis des
-  entrées vers les recettes : par catégorie (tuiles) et par envie (régimes, puis les six
-  étiquettes les plus utilisées). Franck ne voulait pas ouvrir sur une recherche et des filtres.
-- `/recettes` — **toutes les recettes**, par catégorie. Recherche et filtres sont derrière la
-  loupe ; refermée, sa pastille dit combien de filtres sont actifs. Les raccourcis de l'accueil
-  y arrivent filtrés : `/recettes#cat=dessert`, `/recettes#Étiquettes=Grande%20tablée`.
+- `/` — **Accueil**, une vitrine : « L'idée du jour » en grand (la même toute la journée, une
+  autre le lendemain), puis une rangée de cartes par catégorie, à faire glisser sur téléphone
+  (8 cartes au plus, celles qui ont une photo d'abord, « Tout voir » pour le reste). Les
+  catégories de moins de 3 recettes partagent la dernière rangée. La loupe mène à la recherche.
+- `/recettes` — **toutes les recettes**, en grille de cartes (2 colonnes sur téléphone, 3 puis 4
+  au-delà). Sur la page : un champ de recherche et une ligne de catégories, rien d'autre. Les
+  autres filtres sont dans une feuille qui monte du bas (« Filtrer », un `<dialog>`) ; fermée,
+  le bouton dit combien sont actifs. Les liens de l'accueil y arrivent filtrés :
+  `/recettes#cat=dessert`, `/recettes#Étiquettes=Grande%20tablée`, `/recettes#chercher`.
+- Une carte (`cardHtml()` dans le build) : la photo, ou une couverture de la couleur de la
+  catégorie avec la mascotte crème (deux teintes en alternance), le nom, une ligne. Toute la
+  carte est le lien ; le + de « ma liste » est posé sur la couverture (page des recettes).
+  Franck trouvait que les filtres prenaient trop de place et que la liste ne donnait pas envie
+  de cliquer : ne pas remettre de filtres visibles ni de liste sans images.
 - `/<slug>` une recette, `/ensemble` ma liste et les menus, `/courses` la liste de courses.
 
 Navigation (`site/fiche.js`) : sur téléphone, quatre onglets en bas de l'écran (`tabBar()` :
@@ -179,7 +186,11 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
 - Bande du haut et onglets : voir « Les pages ». Libellés longs (« Toutes les recettes »)
   seulement sur grand écran. Piège : dans un lien en `flex`, un texte nu perd ses espaces.
   Toujours l'entourer d'un `<span>`.
-- Recette sans photo : la mascotte (`mascot`), plus les dessins de catégorie.
+- Recette sans photo : la mascotte crème sur la couleur de la catégorie (cartes), la mascotte
+  animée sur la fiche ; plus les dessins de catégorie.
+- Accueil et page des recettes sont en cartes arrondies (rayon 16 à 26 px, boutons en pilule,
+  contour `--edge`). Les fiches, la liste de courses et « Ensemble » gardent les angles droits
+  du carnet.
 - À l'impression, le papier reste blanc.
 
 ### Animations de la marque
@@ -191,8 +202,7 @@ où il se passe quelque chose, sans faire attendre.
 
 - **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : écran d'ouverture
   du carnet, une fois par visite (1,5 s, par-dessus la page qui se prépare) ; « Générer mon
-  mix » ; tirage d'« Une autre idée » sur l'accueil ; listes vides, page introuvable ; trois
-  fois au chargement d'une fiche sans photo.
+  mix » ; listes vides, page introuvable ; trois fois au chargement d'une fiche sans photo.
 - **Le tour de cuisine** (un anneau autour des deux) : sur chaque minuteur. L'anneau n'y
   tourne pas, il se vide avec le temps qui reste ; à la fin, les deux sautent jusqu'au « OK ».
 - **Bon appétit !** (le symbole apparaît, puis le nom) : page de mot de passe, et après la
