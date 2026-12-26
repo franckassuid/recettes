@@ -205,31 +205,34 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 .item.done .what b, .item.done .qty { color: var(--mute); text-decoration: line-through; }
 #aisles { display: flex; flex-direction: column; gap: 24px; }
 
-/* --- Cooking several dishes at once --- */
+/* --- A menu of several dishes: the recipe page, plus the picker and the time of the meal --- */
 .top-links { display: inline-flex; gap: 20px; }
 .dishes .later { font-size: 14px; color: var(--mute); margin-top: 4px; }
-.serve-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-input[type="time"] { flex: 0 0 auto; height: 52px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper);
-  font-family: var(--serif); font-weight: 600; font-size: 22px; }
-.serve-row .btn { flex: 1 1 200px; min-height: 52px; }
-.prep-group { margin-top: 6px; }
-.prep-group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink); }
-.prep-group .all { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 14px; color: var(--mute); }
-.check.done span { color: var(--mute); text-decoration: line-through; }
-#timeline { display: flex; flex-direction: column; gap: 8px; }
-#timeline .hint { font-size: 15px; color: var(--mute); }
-.tl { display: flex; flex-direction: column; border-top: 2px solid var(--ink); margin-top: 6px; }
-.tl-row { display: grid; grid-template-columns: 24px 74px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.tl-row input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--ink); }
-.tl-time { font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.25; white-space: nowrap; }
-.tl-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tl-dish { font: 700 12.5px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--cat); }
-.tl-text { font-size: 17px; }
-.tl-body small { font-size: 14px; color: var(--mute); }
-.tl-body .tl-during { color: var(--ink); font-weight: 600; }
-.tl-row.done .tl-text, .tl-row.done .tl-time { color: var(--mute); text-decoration: line-through; }
-.tl-row.end { cursor: default; border-bottom: 2px solid var(--ink); }
-.tl-row.end .tl-text { font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.25; }
+.menu-pick summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.menu-pick summary::after { content: "＋"; margin-left: 8px; }
+.menu-pick[open] summary::after { content: "－"; }
+input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); font-family: var(--serif); font-size: 21px; }
+.tags a { border: 1px solid var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; text-decoration: none; }
+.tags a:hover { background: var(--blank); }
+
+/* --- Timers: a button under a step, and the bar of running timers --- */
+.steps .step-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.info { font-size: 14px; color: var(--mute); }
+.timers { display: flex; flex-wrap: wrap; gap: 8px; }
+.timer { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 14px; font-weight: 600; cursor: pointer; }
+.timer:hover { background: var(--blank); }
+.big-extras { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.big-extras .info { font-size: 16px; }
+.minuteurs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; flex-direction: column; background: var(--ink); color: #fff;
+  padding-bottom: env(safe-area-inset-bottom); }
+.cuisine .minuteurs { position: static; flex: none; padding-bottom: 0; }
+.minuteur { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 6px 8px 6px 20px; border-top: 1px solid #4a4741; }
+.minuteur:first-child { border-top: 0; }
+.minuteur .nom { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minuteur .reste { font-family: var(--serif); font-weight: 600; font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.minuteur button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #fff; background: none; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.minuteur.fini { background: #a63a1e; }
+.minuteur.fini .reste { font-size: 17px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .btn, .chip, .stepper button { transition: background-color .15s, color .15s; }
@@ -285,16 +288,8 @@ input[type="time"] { flex: 0 0 auto; height: 52px; padding: 0 14px; border: 1px 
   /* shopping list: two columns, one aisle never cut in two */
   #aisles { display: block; columns: 2; column-gap: 22pt; }
   .aisle { break-inside: avoid; margin: 0 0 12pt; }
-  .tl-row { grid-template-columns: 11pt 44pt minmax(0, 1fr); gap: 7pt; padding: 4pt 0; break-inside: avoid; }
-  .tl-time, .tl-row.end .tl-text { font-size: 11pt; }
-  .tl-text { font-size: 9.5pt; }
-  .tl-dish, .tl-body small { font-size: 7.5pt; }
-  .tl-row input { width: 9pt; height: 9pt; margin-top: 2pt; }
-  .prep-group { break-inside: avoid; }
-  .aisle-head h2 { font-size: 8pt; }
-  .item { min-height: 0; padding: 3pt 0; gap: 7pt; grid-template-columns: 11pt minmax(0, 1fr) auto; }
-  .item .what b { font-size: 9.5pt; }
-  .item .what small { font-size: 7pt; }
-  .item .qty { font-size: 9.5pt; max-width: 110pt; }
+  .steps .step-body { gap: 2pt; }
+  .info { font-size: 8pt; }
+  input[type="time"] { border: 0; padding: 0; height: auto; font-size: 12pt; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

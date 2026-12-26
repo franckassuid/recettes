@@ -1,6 +1,8 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
+import { ficheHtml, stepExtras } from "./fiche.js";
+import { initTimers, mountTimers } from "./minuteurs.js";
 
 const data = JSON.parse(document.getElementById("data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -31,7 +33,13 @@ const store = {
 const stepOf = (base) => (base <= 2 ? 0.5 : base >= 20 && base % 5 === 0 ? 5 : 1);
 
 // --- Recipe page ----------------------------------------------------------------
-function fiche() {
+// The cooking mode that is on screen, for the one listener that outlives a page redraw
+let cooking = null;
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && cooking?.());
+
+// Behaviour of a recipe page that is in the document: a recipe written by the build, or
+// a menu drawn by ensemble(). data: { slug, titre, portions, groupes, mise_en_place, etapes }
+function initFiche(data) {
   const base = data.portions.nombre;
   const step = stepOf(base);
   let n = base;
@@ -53,7 +61,7 @@ function fiche() {
   // The browser's print dialog saves the page as an A4 PDF
   $("#pdf").addEventListener("click", () => window.print());
 
-  $("#courses-add").addEventListener("click", () => {
+  $("#courses-add")?.addEventListener("click", () => {
     const plats = store.get("courses.plats", {});
     plats[data.slug] = n;
     store.set("courses.plats", plats);
@@ -99,7 +107,8 @@ function fiche() {
       <div class="bars" aria-hidden="true">${data.etapes.map((_, i) => `<i class="${i <= state.idx ? "on" : ""}"></i>`).join("")}</div>
       ${e.section ? `<h3 class="group">${esc(e.section)}</h3>` : ""}
       <div class="big-num">${state.idx + 1}</div>
-      <p class="big-text">${esc(e.texte)}</p>`;
+      <p class="big-text">${esc(e.texte)}</p>
+      <div class="big-extras">${stepExtras(e, state.idx, data.titre)}</div>`;
   };
 
   // The dialog is redrawn on every change: put the focus back on the same control
@@ -126,6 +135,7 @@ function fiche() {
         }
       </div>`;
     ((key && $(key + ":not([disabled])", el)) || $(`[data-tab="${state.tab}"]`, el)).focus();
+    mountTimers(el); // a modal hides the rest of the page: the running timers come along
   };
 
   const go = (delta) => {
@@ -139,7 +149,7 @@ function fiche() {
   // "Avant de commencer" on the page and in the cooking mode are the same checklist
   const syncPage = () => $$("[data-prep]").forEach((box) => (box.checked = state.prep.has(Number(box.dataset.prep))));
   // Ticked boxes survive a reload (phone waking up) and are forgotten when the tab is closed
-  const KEY = "coches:" + location.pathname;
+  const KEY = "coches:" + data.slug;
   const save = () => {
     try {
       sessionStorage.setItem(KEY, JSON.stringify({ ing: [...state.ing], prep: [...state.prep] }));
@@ -169,6 +179,7 @@ function fiche() {
     lock?.release?.().catch(() => {});
     lock = null;
     state.awake = false;
+    mountTimers();
   });
   el.addEventListener("click", (ev) => {
     const t = ev.target.closest("button");
@@ -190,10 +201,10 @@ function fiche() {
     else if (ev.key === "ArrowLeft") go(-1);
   });
   // The wake lock is dropped when the tab is hidden: take it again on return
-  document.addEventListener("visibilitychange", () => {
-    if (el.open && document.visibilityState === "visible") keepAwake();
-  });
+  cooking = () => el.open && keepAwake();
 }
+
+const fiche = () => initFiche(data);
 
 // --- Home -----------------------------------------------------------------------
 function accueil() {
@@ -352,129 +363,160 @@ function courses() {
 }
 
 // --- Cooking several dishes at once ---------------------------------------------------
+// The chosen dishes become one recipe page: ficheHtml() draws it, initFiche() runs it.
 function ensemble() {
+  const root = $("#fiche");
   const bySlug = Object.fromEntries(data.recettes.map((r) => [r.slug, r]));
-  const plats = loadDishes(bySlug);
-  const singular = (key) => key.replace(/[sx]$/, "");
-  // Ticked lines survive a reload and are forgotten when the tab is closed
-  let faits = new Set();
-  try {
-    faits = new Set(JSON.parse(sessionStorage.getItem("ensemble.faits")) || []);
-  } catch {}
-  const saveFaits = () => {
-    try {
-      sessionStorage.setItem("ensemble.faits", JSON.stringify([...faits]));
-    } catch {}
-  };
-  const tick = (id, label, cls = "check") =>
-    `<label class="${cls}${faits.has(id) ? " done" : ""}"><input type="checkbox" data-id="${esc(id)}"${faits.has(id) ? " checked" : ""}>${label}</label>`;
+  const timed = data.recettes.filter((r) => r.minutee);
+  let plats = loadDishes(bySlug);
+  // A menu has its own address: /ensemble#pkaila+salade-de-poivrons opens that menu
+  const asked = decodeURIComponent(location.hash.slice(1)).split("+").filter((slug) => bySlug[slug]?.minutee);
+  if (asked.length) {
+    plats = Object.fromEntries(asked.map((slug) => [slug, plats[slug] ?? bySlug[slug].portions.nombre]));
+    store.set("courses.plats", plats);
+  }
+  const saved = store.get("ensemble.heure", "");
+  let heure = /^\d\d:\d\d$/.test(saved) ? saved : "20:00";
+  let pickerOpen = null; // null: open only while fewer than two dishes are chosen
 
-  // "Ail : éplucher 9 gousses" from every dish, grouped under "Ail" with the total to take out
-  const prepHtml = (dishes) => {
+  const singular = (key) => key.replace(/[sx]$/, "");
+  const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+  const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const several = (n, one, many) => (n > 1 ? many : one);
+
+  const picker = (dishes) => {
+    const later = data.recettes.filter((r) => !r.minutee).map((r) => r.titre);
+    return `<div id="dishes" class="dishes">${dishesHtml(timed, plats)}${later.length ? `<p class="later">Pas encore minutées : ${esc(later.join(", "))}.</p>` : ""}</div>`;
+  };
+
+  // "Ail : éplucher 9 gousses" from every dish, sorted by ingredient: what several dishes
+  // share comes first, with the total to take out
+  const prepLines = (dishes) => {
     const totals = new Map(mergeIngredients(dishes.map((r) => [r, plats[r.slug]])).map((m) => [singular(m.key), m]));
     const groups = new Map();
     for (const r of dishes)
-      r.mise_en_place.forEach((line, i) => {
+      for (const line of r.mise_en_place) {
         const cut = line.indexOf(" : ");
-        const label = cut > 0 ? line.slice(0, cut) : "Autres";
-        const key = singular(norm(label));
+        const label = cut > 0 ? line.slice(0, cut) : "";
+        const key = singular(norm(label)) || "~";
         const g = groups.get(key) ?? { key, label, lines: [], dishes: new Set() };
-        g.lines.push({ id: `prep.${r.slug}.${i}`, dish: r, text: cut > 0 ? capital(line.slice(cut + 3)) : line });
+        g.lines.push({ dish: r, text: cut > 0 ? line.slice(cut + 3) : line, whole: line });
         g.dishes.add(r.slug);
         groups.set(key, g);
+      }
+    return [...groups.values()]
+      .sort((a, b) => b.dishes.size - a.dishes.size)
+      .flatMap((g) => {
+        const total = totals.get(g.key);
+        const all = total && total.from.size > 1 && total.qty ? [`${g.label} : sortir ${total.qty} en tout.`] : [];
+        return [...all, ...g.lines.map((l) => (dishes.length < 2 ? l.whole : g.label ? `${g.label} · ${l.dish.titre} : ${lower(l.text)}` : `${l.dish.titre} : ${lower(l.text)}`))];
       });
-    if (!groups.size) return "";
-    // What several dishes share comes first: that is where doing it all at once saves time
-    const sorted = [...groups.values()].sort((a, b) => b.dishes.size - a.dishes.size);
-    const scaled = dishes.some((r) => plats[r.slug] !== r.portions.nombre);
-    return `<h2 class="small">Avant de commencer</h2>
-      <p class="hint">À sortir, peser et couper avant d’allumer le feu, ingrédient par ingrédient.</p>
-      ${sorted
-        .map((g) => {
-          const total = totals.get(g.key);
-          const all = total && total.from.size > 1 && total.qty ? `<span class="all">${esc(total.qty)} en tout</span>` : "";
-          return `<div class="prep-group"><h3 class="group">${esc(g.label)}${all}</h3>${g.lines
-            .map((l) => tick(l.id, `<span>${dishes.length > 1 ? `<b style="color:${l.dish.couleur}">${esc(l.dish.titre)}</b> — ` : ""}${esc(l.text)}</span>`))
-            .join("")}</div>`;
-        })
-        .join("")}
-      ${scaled ? `<p class="scale-note">Les quantités écrites dans ces lignes et dans les étapes restent celles des fiches de base.</p>` : ""}`;
   };
 
-  const timelineHtml = (dishes, p, at) => {
-    const rows = p.tasks.map((t) => {
+  // The menu as a recipe: same fields as a recipe file, filled from the dishes
+  const menu = (dishes) => {
+    const at = minutes(heure);
+    const p = plan(dishes.map((r) => ({ id: r.slug, steps: r.etapes })));
+    const many = dishes.length > 1;
+    const first = dishes[0];
+    const same = dishes.every((r) => r.portions.unite === first.portions.unite && plats[r.slug] === plats[first.slug]);
+    const origines = [...new Set(dishes.map((r) => r.origine))];
+    const etapes = p.tasks.map((t) => {
       const r = bySlug[t.dish];
       const e = r.etapes[t.index];
       const busy = t.end - t.start;
       const wait = t.waitEnd - t.end;
-      const meta = [];
-      if (busy) meta.push(duration(busy));
-      if (e.attente && wait) meta.push(`puis ${duration(wait)} sans toi, jusqu’à ${clock(at + t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
-      else if (wait && !e.pendant) meta.push(`la suite à ${clock(at + t.waitEnd)}`);
-      if (e.estime) meta.push("durée estimée");
-      const during = t.during.map((slug) => `« ${bySlug[slug].titre} »`).join(" et ");
-      return tick(
-        `step.${t.dish}.${t.index}`,
-        `<span class="tl-time">${clock(at + t.start)}</span>
-         <span class="tl-body" style="--cat:${r.couleur}">
-           <span class="tl-dish">${esc(r.titre)} · étape ${t.index + 1}</span>
-           <span class="tl-text">${esc(e.texte)}</span>
-           <small>${esc(meta.join(" · "))}</small>
-           ${during ? `<small class="tl-during">Pendant que ${esc(during)} ${t.during.length > 1 ? "cuisent ou reposent" : "cuit ou repose"}</small>` : ""}
-         </span>`,
-        "tl-row"
-      );
+      const info = [];
+      if (busy) info.push(duration(busy));
+      if (e.attente && wait) info.push(`puis ${duration(wait)} sans toi, jusqu’à ${clock(at + t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
+      else if (wait && !e.pendant) info.push(`la suite à ${clock(at + t.waitEnd)}`);
+      if (e.estime) info.push("durée estimée");
+      if (t.during.length) info.push(`pendant que ${t.during.map((slug) => `« ${bySlug[slug].titre} »`).join(" et ")} ${several(t.during.length, "cuit ou repose", "cuisent ou reposent")}`);
+      return { section: `${clock(at + t.start)} · ${r.titre}`, texte: e.texte, info: info.join(" · "), attente: e.attente, minuteur: e.minuteur || `${r.titre} · étape ${t.index + 1}` };
     });
-    return `<h2>Déroulé</h2>
-      <p class="hint">Tout ce qui est dans « Avant de commencer » est prêt à ${clock(at + p.start)}.</p>
-      <div class="tl">${rows.join("")}
-        <div class="tl-row end"><span></span><span class="tl-time">${clock(at)}</span><span class="tl-body"><span class="tl-text">À table.</span></span></div>
-      </div>
-      ${dishes.some((r) => r.etapes.some((e) => e.estime)) ? `<p class="scale-note">« Durée estimée » : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.</p>` : ""}`;
+    etapes.push({ section: clock(at), texte: "À table." });
+    const notes = dishes.flatMap((r) => r.notes.map((n) => (many ? `${r.titre} — ${n}` : n)));
+    if (dishes.some((r) => r.etapes.some((e) => e.estime))) notes.push("« Durée estimée » : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.");
+    if (p.tasks.some((t) => t.extra >= 5)) notes.push("Quand deux plats demandent un geste au même moment, une attente est allongée de quelques minutes : c’est indiqué à l’étape concernée.");
+    return {
+      slug: "menu:" + dishes.map((r) => r.slug).join("+"),
+      site: data.site,
+      menu: true,
+      icone: data.icone,
+      kicker: many ? `Menu · ${dishes.length} plats` : "Déroulé minuté",
+      titre: dishes.map((r) => r.titre).join(" + "),
+      accroche: `Début à ${clock(at + p.start)}, à table à ${clock(at)}.`,
+      origine: origines.length === 1 && origines[0] ? origines[0] : "Cuisiner ensemble",
+      signature: several(dishes.length, "1 recette du carnet", `${dishes.length} recettes du carnet`),
+      portions: same ? { ...first.portions, nombre: plats[first.slug] } : { nombre: 1, unite: "fois le menu" },
+      heure,
+      meta: [["Début", clock(at + p.start)], ["Du début au service", duration(-p.start)]],
+      tags: dishes.map((r) => ({ texte: r.titre, href: "/" + r.slug })),
+      avant: `<details class="menu-pick no-print"${pickerOpen ?? !many ? " open" : ""}><summary>Plats au menu : ${dishes.length} ${several(dishes.length, "choisi", "choisis")}, changer</summary>${picker(dishes)}</details>`,
+      // every dish keeps its own ingredient list, at the portions chosen for it
+      groupes: dishes.flatMap((r) => {
+        const f = plats[r.slug] / r.portions.nombre;
+        return r.groupes.map((g) => ({
+          titre: !many ? g.titre : g.titre && norm(g.titre) !== norm(r.titre) ? `${r.titre} · ${g.titre}` : r.titre,
+          liste: g.liste.map((i) => ({ ...i, q: i.q != null ? i.q * f : i.q, q2: i.q2 != null ? i.q2 * f : i.q2 })),
+        }));
+      }),
+      materiel: [...new Set(dishes.flatMap((r) => r.materiel))],
+      mise_en_place: prepLines(dishes),
+      etapes,
+      notes,
+      variantes: dishes.flatMap((r) => r.variantes.map((n) => (many ? `${r.titre} — ${n}` : n))),
+      pied: `Menu calculé à partir ${several(dishes.length, "de la fiche", "des fiches")} ${dishes.map((r) => r.titre).join(", ")}. Les textes sont ceux des fiches.`,
+      plan: p,
+    };
   };
-
-  const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-  const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const heure = $("#heure");
-  heure.value = /^\d\d:\d\d$/.test(store.get("ensemble.heure", "")) ? store.get("ensemble.heure") : "20:00";
-  let current = { start: 0 };
 
   const render = () => {
-    const later = data.recettes.filter((r) => !r.minutee).map((r) => r.titre);
-    $("#dishes").innerHTML = dishesHtml(data.recettes.filter((r) => r.minutee), plats) + (later.length ? `<p class="later">Pas encore minutées : ${esc(later.join(", "))}.</p>` : "");
-    const dishes = data.recettes.filter((r) => r.minutee && plats[r.slug] != null);
-    const at = minutes(heure.value || "20:00");
-    current = plan(dishes.map((r) => ({ id: r.slug, steps: r.etapes })));
-    const any = dishes.length > 0;
-    $("#summary").textContent = any ? `Début à ${clock(at + current.start)}, à table à ${clock(at)} : ${duration(-current.start)} du premier geste au service.` : "";
-    $("#prep").innerHTML = any ? prepHtml(dishes) : "";
-    $("#timeline").innerHTML = any ? timelineHtml(dishes, current, at) : "";
-    $("#prep").hidden = !$("#prep").innerHTML;
-    for (const id of ["serve", "timeline", "tools"]) $("#" + id).hidden = !any;
-    $("#empty").hidden = any;
-  };
+    const dishes = timed.filter((r) => plats[r.slug] != null);
+    history.replaceState(null, "", dishes.length ? "#" + dishes.map((r) => r.slug).join("+") : location.pathname);
+    let v = null;
+    if (dishes.length) {
+      v = menu(dishes);
+      document.body.style.setProperty("--cat", "var(--ink)");
+      root.innerHTML = ficheHtml(v);
+      document.title = `${v.titre} — ${data.site[0]}`;
+      initFiche(v);
+    } else {
+      root.innerHTML = `
+<main class="page narrow">
+  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/courses" class="with-icon"><span>Liste de courses</span></a></nav>
+  <div class="rule ink"></div>
+  <header class="courses-head">
+    <p class="kicker ink">Plusieurs plats</p>
+    <h1>Cuisiner ensemble</h1>
+    <p class="deck">Coche les plats du repas : ils deviennent une seule fiche, avec tout le déroulé minuté.</p>
+  </header>
+  <section><span class="field">Plats au menu</span>${picker(dishes)}</section>
+</main>`;
+    }
+    mountTimers();
 
-  $("#dishes").addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && render());
-  heure.addEventListener("change", () => {
-    if (heure.value) store.set("ensemble.heure", heure.value);
-    render();
-  });
-  // Serving time = now + the length of the plan, rounded up to five minutes
-  $("#now").addEventListener("click", () => {
-    const now = new Date();
-    heure.value = hhmm(Math.ceil((now.getHours() * 60 + now.getMinutes() - current.start) / 5) * 5);
-    heure.dispatchEvent(new Event("change"));
-  });
-  document.addEventListener("change", (ev) => {
-    const id = ev.target.dataset?.id;
-    if (!id) return;
-    ev.target.checked ? faits.add(id) : faits.delete(id);
-    ev.target.closest("label").classList.toggle("done", ev.target.checked);
-    saveFaits();
-  });
-  $("#uncheck").addEventListener("click", () => { faits = new Set(); saveFaits(); render(); });
-  $("#pdf").addEventListener("click", () => window.print());
+    $("#dishes").addEventListener("click", (ev) => {
+      pickerOpen = $(".menu-pick")?.open ?? null;
+      if (pickDish(ev, plats, bySlug)) render();
+    });
+    $("#heure")?.addEventListener("change", (ev) => {
+      if (!ev.target.value) return;
+      heure = ev.target.value;
+      store.set("ensemble.heure", heure);
+      render();
+    });
+    // Serving time = now + the length of the plan, rounded up to five minutes
+    $("#now")?.addEventListener("click", () => {
+      const now = new Date();
+      heure = hhmm(Math.ceil((now.getHours() * 60 + now.getMinutes() - v.plan.start) / 5) * 5);
+      store.set("ensemble.heure", heure);
+      render();
+    });
+  };
   render();
 }
 
 ({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();
+initTimers();

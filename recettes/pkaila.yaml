@@ -41,17 +41,22 @@ etapes:
     estime: true
   - texte: Dans une cocotte-minute, faire chauffer l’huile. Faire rissoler la viande 5 à 10 min, puis ajouter le second oignon coupé et faire revenir encore 5 à 10 min.
     actif: 20
+    minuteur: Pkaïla · rissoler
   - texte: Ajouter le mélange menthe-oignon-ail et 3 gousses d’ail. Incorporer la pkaïla, un peu d’eau pour rincer le pot et la coriandre. Cuire 10 min à feu vif, sans couvrir.
     actif: 10
+    minuteur: Pkaïla · feu vif
   - texte: "Ajouter 2 pots d’eau, le cube de bouillon et les 2 dernières gousses d’ail. Fermer et porter sous pression. Baisser à feu moyen : 1 h de cuisson sous pression au total."
     actif: 5
     attente: 30
+    minuteur: Pkaïla · pression 1/2
   - texte: À 30 min, laisser entièrement retomber la pression avant d’ouvrir. Remuer, ajouter la moitié de la menthe restante, refermer et poursuivre les 30 min restantes sous pression.
     actif: 10
     attente: 30
+    minuteur: Pkaïla · pression 2/2
   - texte: Après décompression, ajouter les haricots blancs cuits et laisser mijoter 15 min à découvert.
     actif: 5
     attente: 15
+    minuteur: Pkaïla · mijotage
   - texte: Faire cuire les merguez séparément, environ 2 par personne.
     actif: 15
     estime: true

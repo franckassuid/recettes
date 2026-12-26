@@ -68,12 +68,17 @@ Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run
 
 ## Cuisiner ensemble
 
-`/ensemble` : on coche plusieurs plats (la même sélection que la liste de courses), on donne
-l'heure du repas, et le site calcule un seul déroulé. Les « Avant de commencer » sont regroupés
-par ingrédient (le texte avant « : » dans `mise_en_place`), avec le total à sortir quand
-plusieurs plats partagent l'ingrédient. Le calcul est dans `site/planning.js` : il part de
-l'heure du repas, place chaque étape le plus tard possible et glisse les étapes d'un plat dans
-les attentes des autres (une seule personne en cuisine, jamais deux gestes en même temps).
+`/ensemble` : on coche plusieurs plats (la même sélection que la liste de courses) et ils
+deviennent **une fiche comme les autres**, dessinée dans le navigateur avec le même gabarit
+(`site/fiche.js`) : titre « Plat A + Plat B », ingrédients de chaque plat, « Avant de
+commencer » trié par ingrédient avec le total à sortir, étapes de tous les plats dans l'ordre
+où les faire, mode cuisine, PDF. Rien n'est enregistré : n'importe quelle combinaison marche,
+et l'adresse `/ensemble#pkaila+salade-de-poivrons` rouvre le même menu.
+
+Le calcul est dans `site/planning.js` : il part de l'heure du repas, place chaque étape le plus
+tard possible et glisse les étapes d'un plat dans les attentes des autres (une seule personne en
+cuisine, jamais deux gestes en même temps). Une attente peut être allongée de quelques minutes
+pour y arriver ; la fiche le dit à l'étape concernée.
 
 Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'écrit alors
 
@@ -83,15 +88,28 @@ Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'
     attente: 30       # puis minutes sans intervention ; absent = 0
     estime: true      # la source ne donne pas cette durée : c'est une estimation
     pendant: true     # se fait pendant l'attente de l'étape précédente (ex. griller les merguez)
+    minuteur: Pkaïla · pression 1/2   # nom court du minuteur de cette étape (facultatif)
 ```
 
 - Toutes les étapes d'une recette sont minutées, ou aucune (le build refuse le mélange).
 - Durée donnée par la source : la reprendre telle quelle, le haut de la fourchette pour
-  « 5 à 10 min ». Durée absente de la source : l'estimer et mettre `estime: true`, la page
+  « 5 à 10 min ». Durée absente de la source : l'estimer et mettre `estime: true`, la fiche
   l'affiche comme « durée estimée » et Franck la corrige après avoir cuisiné.
 - Le texte des étapes ne change pas : le site calcule, il ne réécrit rien.
 - Recettes minutées à ce jour : pkaïla, salade de poivrons (essai). Les autres attendent
   le feu vert de Franck.
+
+## Minuteurs
+
+Chaque étape propose ses minuteurs, sur la fiche et en mode cuisine (`site/minuteurs.js`) :
+la durée `attente` d'une étape minutée, sinon les durées lues dans son texte (« 10 min »,
+« 5 à 10 min », « 1 h 30 »). Le minuteur porte le nom `minuteur` de l'étape, à défaut
+« Titre · étape n ». Les minuteurs en cours s'affichent en bas de toutes les pages du carnet
+et survivent à un changement de page.
+
+Limite à connaître : un site ne peut pas créer de minuteur dans l'app Horloge du téléphone, ni
+sonner écran éteint. Le carnet garde donc l'écran allumé tant qu'un minuteur tourne, et sonne
+tant qu'il est à l'écran.
 
 ## Page admin
 
@@ -143,10 +161,12 @@ Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
 
 ## Fichiers
 
-- `scripts/build.mjs` : le gabarit (accueil, fiche, liste de courses) et le chiffrement.
+- `scripts/build.mjs` : lecture des recettes, accueil, liste de courses, admin, chiffrement.
+- `site/fiche.js` : le gabarit de la fiche, commun au build (recettes) et au navigateur (menus).
+  Toute retouche de la fiche se fait ici, une seule fois.
 - `site/style.css`, `site/app.js`, `site/quantites.js` : design Carnet, portions, filtres,
   mode cuisine, mode courses, cuisiner ensemble. `quantites.js` sert au build et au navigateur.
-- `site/planning.js` : calcul du déroulé à plusieurs plats.
+- `site/planning.js` : calcul du déroulé à plusieurs plats. `site/minuteurs.js` : minuteurs.
 - `site/fonts/`, `site/fonts.css` : polices ; `site/icons/`, `site/manifest.webmanifest` : icône
   d'écran d'accueil.
 - `scripts/password_template.html` : la page de mot de passe.

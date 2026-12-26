@@ -1,0 +1,142 @@
+// The recipe page as one function. The build calls it for every recipe; the browser calls
+// it for a menu made of several recipes. One template, so both look exactly the same.
+import { qtyText, nameText, portionsText } from "./quantites.js";
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const svg = (paths, extra = "") =>
+  `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${extra}>${paths}</svg>`;
+export const ICON = {
+  basket: svg(`<path d="M2.5 8h15l-1.6 8.5H4.1zM6.5 8l3.5-5 3.5 5"/>`),
+  download: svg(`<path d="M10 3v10M6 9.5l4 4 4-4M4 17h12"/>`),
+  clock: svg(`<circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/>`),
+  filters: svg(`<path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/>`),
+};
+
+// Line drawing of a category, shown when a recipe has no photo
+export const drawing = (icon, size) =>
+  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg>`;
+
+// 90 -> "1 h 30", 45 -> "45 min"
+export const minutesText = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}` : `${m} min`);
+
+// The timers a step offers, in minutes. A timed step says how long it cooks alone
+// (attente); otherwise the durations are read in its text: "10 min", "5 à 10 min", "1 h 30".
+export function timersOf(step) {
+  if (step.attente) return [step.attente];
+  const found = [];
+  const text = step.texte.replace(/(\d+)\s*h(?:\s*(\d{1,2}))?(?![a-zà-ÿ\d])/gi, (_, h, m) => {
+    found.push(Number(h) * 60 + Number(m || 0));
+    return " ";
+  });
+  for (const m of text.matchAll(/(\d+)(?:\s*à\s*(\d+))?\s*min/gi)) found.push(Number(m[1]), ...(m[2] ? [Number(m[2])] : []));
+  return [...new Set(found)].filter((m) => m > 0 && m <= 24 * 60).slice(0, 3);
+}
+
+// Under the text of a step: what the menu says about it, and its timer buttons.
+// `n` is the step number on the page, `titre` names the timer when the step has no name.
+export function stepExtras(step, n, titre) {
+  const name = step.minuteur || `${titre} · étape ${n + 1}`;
+  const timers = timersOf(step)
+    .map((m) => `<button type="button" class="timer" data-timer="${m}" data-name="${esc(name)}">${ICON.clock}Minuteur ${minutesText(m)}</button>`)
+    .join("");
+  return `${step.info ? `<small class="info">${esc(step.info)}</small>` : ""}${timers ? `<span class="timers no-print">${timers}</span>` : ""}`;
+}
+
+// v: { kicker, titre, accroche, origine, signature, photo, icone, portions, meta, heure, tags,
+//      menu, groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
+export function ficheHtml(v) {
+  const ingredients = v.groupes
+    .map(
+      (g, gi) => `
+        ${g.titre ? `<h3 class="group">${esc(g.titre)}</h3>` : ""}
+        <ul class="ings">${g.liste
+          .map((i, ii) => `<li data-ing="${gi}.${ii}"><span class="q">${esc(qtyText(i) || "—")}</span><span class="n">${esc(nameText(i))}</span></li>`)
+          .join("")}</ul>`
+    )
+    .join("");
+
+  let lastSection = "";
+  const steps = v.etapes
+    .map((e, n) => {
+      const head = e.section && e.section !== lastSection ? `<li class="section"><h3 class="group">${esc(e.section)}</h3></li>` : "";
+      lastSection = e.section;
+      return `${head}<li class="step"><span class="num">${n + 1}</span><div class="step-body"><p>${esc(e.texte)}</p>${stepExtras(e, n, v.titre)}</div></li>`;
+    })
+    .join("");
+
+  const box = (title, items, cls) => (items.length ? `<section class="box ${cls}"><h2>${title}</h2>${items.map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : "");
+  const stamp = v.origine || v.signature ? `<div class="stamp">${v.origine ? `<b>${esc(v.origine)}</b>` : ""}${v.signature ? `<span>${esc(v.signature)}</span>` : ""}</div>` : "";
+  const cell = ([label, value, accent]) => `<div class="cell"><span class="lab">${esc(label)}</span><span class="val${accent ? " accent" : ""}">${esc(value)}</span></div>`;
+
+  return `
+<main class="page">
+  <nav class="top no-print">
+    <a href="/">← Toutes les recettes</a>
+    <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
+  </nav>
+  <p class="top print-only"><span>${esc(v.site[0])}</span><span>${esc(v.site[1])}</span></p>
+  <div class="rule"></div>
+  ${v.avant || ""}
+
+  <header class="head">
+    <div class="head-text">
+      <p class="kicker">${esc(v.kicker)}</p>
+      <h1>${esc(v.titre)}</h1>
+      ${v.accroche ? `<p class="deck">${esc(v.accroche)}</p>` : ""}
+      ${stamp}
+    </div>
+    ${v.photo ? `<img class="photo" src="/photos/${esc(v.photo)}" alt="${esc(v.titre)}">` : `<div class="drawing no-print">${drawing(v.icone, 96)}</div>`}
+  </header>
+
+  <section class="meta">
+    <div class="cell portions">
+      <span class="lab">Portions</span>
+      <div class="stepper">
+        <button type="button" id="moins" class="no-print" aria-label="Moins de portions">−</button>
+        <output id="portions">${esc(portionsText(v.portions, v.portions.nombre))}</output>
+        <button type="button" id="plus" class="no-print" aria-label="Plus de portions">+</button>
+      </div>
+    </div>
+    ${v.heure ? `<div class="cell"><label class="lab" for="heure">À table à</label><input id="heure" type="time" step="300" value="${esc(v.heure)}"></div>` : ""}
+    ${v.meta.map(cell).join("")}
+  </section>
+
+  <section class="bar">
+    <div class="tags">${v.tags.map((t) => (t.href ? `<a href="${esc(t.href)}">${esc(t.texte)}</a>` : `<span>${esc(t.texte)}</span>`)).join("")}</div>
+    <div class="actions no-print">
+      <button type="button" id="cuisine-open" class="btn primary">Mode cuisine</button>
+      ${v.menu ? `<button type="button" id="now" class="btn">${ICON.clock}Je commence maintenant</button>` : `<button type="button" id="courses-add" class="btn">${ICON.basket}Ajouter aux courses</button>`}
+      <button type="button" id="pdf" class="btn">${ICON.download}Exporter en PDF</button>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="col-ing">
+      <h2>Ingrédients</h2>${ingredients}
+      ${v.materiel.length ? `<h2 class="small">Matériel</h2><p class="plain">${v.materiel.map(esc).join(" · ")}</p>` : ""}
+    </section>
+    <section class="col-steps">
+      ${
+        v.mise_en_place.length
+          ? `<div class="prep">
+        <h2 class="small">Avant de commencer</h2>
+        <p class="hint">À sortir, peser et couper avant d’allumer le feu.</p>
+        ${v.mise_en_place.map((t, i) => `<label class="check"><input type="checkbox" data-prep="${i}"><span>${esc(t)}</span></label>`).join("")}
+      </div>`
+          : ""
+      }
+      <h2>Préparation</h2>
+      <p class="scale-note" id="scale-note" hidden>Les quantités citées dans les étapes et entre parenthèses restent celles de la recette de base (${esc(portionsText(v.portions, v.portions.nombre))}).</p>
+      <ol class="steps">${steps}</ol>
+    </section>
+  </div>
+
+  ${v.notes.length || v.variantes.length ? `<div class="boxes">
+    ${box("Notes et astuces", v.notes, "tint")}
+    ${box("Variantes", v.variantes, "line")}
+  </div>` : ""}
+  ${v.pied ? `<p class="source">${esc(v.pied)}</p>` : ""}
+</main>
+<dialog id="cuisine" class="cuisine" aria-label="Mode cuisine"></dialog>`;
+}

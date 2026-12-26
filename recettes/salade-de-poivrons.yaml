@@ -33,14 +33,17 @@ etapes:
     actif: 10
     attente: 35
     estime: true
+    minuteur: Poivrons au four
   - texte: Éplucher les poivrons, récupérer l’ail rôti, puis couper les poivrons en lamelles. Saler.
     actif: 15
     estime: true
   - texte: Faire chauffer assez d’huile de tournesol pour recouvrir le fond d’une poêle. Faire dorer les poivrons 5 à 10 min.
     actif: 10
+    minuteur: Poivrons à dorer
   - texte: Ajouter coriandre, cumin, paprika et ail rôti. Verser un filet d’eau, couvrir et cuire 10 à 15 min à feu doux.
     actif: 5
     attente: 15
+    minuteur: Poivrons · feu doux
   - texte: Au moment de servir, ajouter un peu de harissa et un filet d’huile d’olive.
     actif: 2
 

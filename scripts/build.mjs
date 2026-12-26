@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
+import { ficheHtml, ICON, drawing as draw } from "../site/fiche.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLEAR = process.argv.includes("--clair");
@@ -47,20 +48,13 @@ const RAYONS = {
 };
 const REGIMES = { vegan: ["Végétarien", "Vegan"], vegetarien: ["Végétarien"] };
 
-const ICON = {
-  basket: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h15l-1.6 8.5H4.1zM6.5 8l3.5-5 3.5 5"/></svg>`,
-  download: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10M6 9.5l4 4 4-4M4 17h12"/></svg>`,
-  clock: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>`,
-  filters: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg>`,
-};
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const plural = (n, s, p) => `${n} ${n > 1 ? p : s}`;
-const drawing = (cat, size) =>
-  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${cat.icon}"/></svg>`;
+const drawing = (cat, size) => draw(cat.icon, size);
 
 // --- Recipes ------------------------------------------------------------------
 // Every key a recipe file may use. Anything else stops the build with a clear message.
@@ -70,7 +64,7 @@ const KEYS = {
   temps: ["preparation", "cuisson", "repos", "total"],
   ingredient: ["q", "q2", "u", "nom", "sing", "note", "texte", "environ", "rayon", "cle", "courses"],
   groupe: ["groupe", "liste"],
-  etape: ["texte", "actif", "attente", "estime", "pendant"],
+  etape: ["texte", "actif", "attente", "estime", "pendant", "minuteur"],
 };
 const DIFFICULTES = ["Facile", "Moyenne", "Technique"];
 
@@ -122,7 +116,7 @@ function loadRecipe(file) {
       if (!e.texte) fail("une étape minutée a besoin de son texte (texte avec « : » ? mets-le entre guillemets)");
       for (const k of ["actif", "attente"]) if (e[k] != null && (!Number.isInteger(e[k]) || e[k] < 0)) fail(`${k} se compte en minutes entières (étape « ${String(e.texte).slice(0, 30)}… »)`);
       if (e.pendant && (!etapes.length || e.attente)) fail("pendant: true se met sur une étape faite pendant l'attente de la précédente, sans attente à elle");
-      etapes.push({ section, texte: String(e.texte), actif: e.actif, attente: e.attente || 0, estime: !!e.estime, pendant: !!e.pendant });
+      etapes.push({ section, texte: String(e.texte), actif: e.actif, attente: e.attente || 0, estime: !!e.estime, pendant: !!e.pendant, minuteur: e.minuteur ? String(e.minuteur) : undefined });
     } else if (e != null && String(e).trim()) etapes.push({ section, texte: String(e) });
   }
   // All the steps are timed, or none: half a timeline would be a wrong one
@@ -201,122 +195,36 @@ ${data ? `<script type="application/json" id="data">${json(data)}</script>
 </html>
 `;
 
-const stamp = (r) =>
-  r.origine || r.signature
-    ? `<div class="stamp">${r.origine ? `<b>${esc(r.origine)}</b>` : ""}${r.signature ? `<span>${esc(r.signature)}</span>` : ""}</div>`
-    : "";
-
 // --- Recipe page ----------------------------------------------------------------
 function recipePage(r) {
   const cat = CATS[r.cat];
-  const meta = [
-    ["Préparation", r.temps.preparation],
-    ["Cuisson", r.temps.cuisson],
-    ["Repos", r.temps.repos],
-    ["Temps total", r.temps.total],
-    ["Difficulté", r.difficulte],
-    ["Statut", statut(r)],
-  ].filter(([, v]) => v);
-
-  const ingredients = r.groupes
-    .map(
-      (g, gi) => `
-        ${g.titre ? `<h3 class="group">${esc(g.titre)}</h3>` : ""}
-        <ul class="ings">${g.liste
-          .map(
-            (i, ii) =>
-              `<li data-ing="${gi}.${ii}"><span class="q">${esc(qtyText(i) || "—")}</span><span class="n">${esc(nameText(i))}</span></li>`
-          )
-          .join("")}</ul>`
-    )
-    .join("");
-
-  let lastSection = "";
-  const steps = r.etapes
-    .map((e, n) => {
-      const head = e.section && e.section !== lastSection ? `<li class="section"><h3 class="group">${esc(e.section)}</h3></li>` : "";
-      lastSection = e.section;
-      return `${head}<li class="step"><span class="num">${n + 1}</span><p>${esc(e.texte)}</p></li>`;
-    })
-    .join("");
-
-  const box = (title, items, cls) =>
-    items.length ? `<section class="box ${cls}"><h2>${title}</h2>${items.map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : "";
-  const tags = [...r.etiquettes, ...r.regime.slice(-1)];
-
-  const body = `
-<main class="page">
-  <nav class="top no-print">
-    <a href="/">← Toutes les recettes</a>
-    <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
-  </nav>
-  <p class="top print-only"><span>${SITE}</span><span>${SUBTITLE}</span></p>
-  <div class="rule"></div>
-
-  <header class="head">
-    <div class="head-text">
-      <p class="kicker">${esc(cat.label)}</p>
-      <h1>${esc(r.titre)}</h1>
-      ${r.accroche ? `<p class="deck">${esc(r.accroche)}</p>` : ""}
-      ${stamp(r)}
-    </div>
-    ${
-      r.photo
-        ? `<img class="photo" src="/photos/${esc(r.photo)}" alt="${esc(r.titre)}">`
-        : `<div class="drawing no-print">${drawing(cat, 96)}</div>`
-    }
-  </header>
-
-  <section class="meta">
-    <div class="cell portions">
-      <span class="lab">Portions</span>
-      <div class="stepper">
-        <button type="button" id="moins" class="no-print" aria-label="Moins de portions">−</button>
-        <output id="portions">${esc(portionsText(r.portions, r.portions.nombre))}</output>
-        <button type="button" id="plus" class="no-print" aria-label="Plus de portions">+</button>
-      </div>
-    </div>
-    ${meta.map(([k, v]) => `<div class="cell"><span class="lab">${k}</span><span class="val${k === "Statut" ? " accent" : ""}">${esc(v)}</span></div>`).join("")}
-  </section>
-
-  <section class="bar">
-    <div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
-    <div class="actions no-print">
-      <button type="button" id="cuisine-open" class="btn primary">Mode cuisine</button>
-      <button type="button" id="courses-add" class="btn">${ICON.basket}Ajouter aux courses</button>
-      <button type="button" id="pdf" class="btn">${ICON.download}Exporter en PDF</button>
-    </div>
-  </section>
-
-  <div class="cols">
-    <section class="col-ing">
-      <h2>Ingrédients</h2>${ingredients}
-      ${r.materiel.length ? `<h2 class="small">Matériel</h2><p class="plain">${r.materiel.map(esc).join(" · ")}</p>` : ""}
-    </section>
-    <section class="col-steps">
-      ${
-        r.mise_en_place.length
-          ? `<div class="prep">
-        <h2 class="small">Avant de commencer</h2>
-        <p class="hint">À sortir, peser et couper avant d’allumer le feu.</p>
-        ${r.mise_en_place.map((t, i) => `<label class="check"><input type="checkbox" data-prep="${i}"><span>${esc(t)}</span></label>`).join("")}
-      </div>`
-          : ""
-      }
-      <h2>Préparation</h2>
-      <p class="scale-note" id="scale-note" hidden>Les quantités citées dans les étapes et entre parenthèses restent celles de la recette de base (${esc(portionsText(r.portions, r.portions.nombre))}).</p>
-      <ol class="steps">${steps}</ol>
-    </section>
-  </div>
-
-  ${r.notes.length || r.variantes.length ? `<div class="boxes">
-    ${box("Notes et astuces", r.notes, "tint")}
-    ${box("Variantes", r.variantes, "line")}
-  </div>` : ""}
-  ${r.de_qui || r.source ? `<p class="source">${[r.de_qui && `De : ${esc(r.de_qui)}`, r.source && `Source : ${esc(r.source)}`].filter(Boolean).join(" · ")}</p>` : ""}
-</main>
-<dialog id="cuisine" class="cuisine" aria-label="Mode cuisine"></dialog>`;
-
+  const body = ficheHtml({
+    site: [SITE, SUBTITLE],
+    kicker: cat.label,
+    icone: cat.icon,
+    titre: r.titre,
+    accroche: r.accroche,
+    origine: r.origine,
+    signature: r.signature,
+    photo: r.photo,
+    portions: r.portions,
+    meta: [
+      ["Préparation", r.temps.preparation],
+      ["Cuisson", r.temps.cuisson],
+      ["Repos", r.temps.repos],
+      ["Temps total", r.temps.total],
+      ["Difficulté", r.difficulte],
+      ["Statut", statut(r), true],
+    ].filter(([, v]) => v),
+    tags: [...r.etiquettes, ...r.regime.slice(-1)].map((texte) => ({ texte })),
+    groupes: r.groupes,
+    materiel: r.materiel,
+    mise_en_place: r.mise_en_place,
+    etapes: r.etapes,
+    notes: r.notes,
+    variantes: r.variantes,
+    pied: [r.de_qui && `De : ${r.de_qui}`, r.source && `Source : ${r.source}`].filter(Boolean).join(" · "),
+  });
   return page({
     title: `${r.titre} — ${SITE}`,
     name: "fiche",
@@ -445,51 +353,30 @@ function shoppingPage() {
 }
 
 // --- Cooking several dishes at once ---------------------------------------------------
-// The page picks the dishes (same selection as the shopping list), groups what has to be
-// cut or weighed by ingredient, and lays the steps of all the dishes on one timeline that
-// ends at the time of the meal. The timeline is computed in the browser (site/planning.js).
+// The visitor picks dishes (same selection as the shopping list) and the page builds a
+// menu from them: one recipe page, same template as the others, with the ingredients of
+// every dish, what to cut grouped by ingredient, and all the steps on one timeline that
+// ends at the time of the meal (site/planning.js). Nothing is stored: any combination works.
 function togetherPage() {
-  const body = `
-<main class="page narrow">
-  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/courses" class="with-icon">${ICON.basket}<span>Liste de courses</span></a></nav>
-  <div class="rule ink"></div>
-  <header class="courses-head">
-    <p class="kicker ink">Plusieurs plats</p>
-    <h1>Cuisiner ensemble</h1>
-    <p class="deck" id="summary"></p>
-  </header>
-  <section class="no-print">
-    <span class="field">Plats au menu</span>
-    <div id="dishes" class="dishes"></div>
-  </section>
-  <section class="serve no-print" id="serve" hidden>
-    <label class="field" for="heure">On passe à table à</label>
-    <div class="serve-row">
-      <input id="heure" type="time" step="300">
-      <button type="button" id="now" class="btn">Je commence maintenant</button>
-    </div>
-  </section>
-  <section id="prep" class="prep" hidden></section>
-  <section id="timeline" hidden></section>
-  <p class="empty" id="empty" hidden>Choisis au moins un plat pour voir le déroulé.</p>
-  <div class="actions wide no-print" id="tools" hidden>
-    <button type="button" id="uncheck" class="btn">Tout décocher</button>
-    <button type="button" id="pdf" class="btn">${ICON.download}Déroulé en PDF</button>
-  </div>
-</main>`;
   const data = {
+    site: [SITE, SUBTITLE],
+    icone: CATS.plat.icon,
     recettes: recipes.map((r) => ({
       slug: r.slug,
       titre: r.titre,
-      couleur: CATS[r.cat].color,
+      origine: r.origine,
       portions: r.portions,
       minutee: r.minutee,
+      groupes: r.groupes,
       ingredients: r.groupes.flatMap((g) => g.liste),
+      materiel: r.materiel,
       mise_en_place: r.mise_en_place,
       etapes: r.minutee ? r.etapes : [],
+      notes: r.notes,
+      variantes: r.variantes,
     })),
   };
-  return page({ title: `Cuisiner ensemble — ${SITE}`, name: "ensemble", body, data });
+  return page({ title: `Cuisiner ensemble — ${SITE}`, name: "ensemble", body: `<div id="fiche"></div>`, data });
 }
 
 // --- Not-found page (holds no recipe text, so it stays unencrypted) --------------------
