@@ -59,17 +59,28 @@ html.splash-on .splash { display: grid; position: fixed; inset: 0; z-index: 100;
 .rule, .rule.ink { height: 6px; background: var(--brand); }
 .brand { padding: 0 !important; min-height: 0 !important; flex: none; }
 .brand img { display: block; height: 54px; width: auto; }
-.brand .brand-mark { display: none; border-radius: 9px; }
 @media (max-width: 759px) {
-  .top { font-size: 12px; letter-spacing: .1em; gap: 10px; }
-  .top-links { gap: 14px; }
-  .top-links svg { display: none; }         /* three links and the logo: no room for the pictograms */
+  .top-links { display: none; }             /* on a phone the links are the tabs at the bottom */
   .brand { padding: 4px 0 !important; }     /* 44 px to touch */
   .brand img { height: 36px; }
-  .brand.compact .brand-full { display: none; }
-  .brand.compact .brand-mark { display: block; }
 }
-@media (max-width: 349px) { .top .home-link { display: none; } }  /* the logo already goes home */
+
+/* --- Tabs at the bottom of a phone, like an app --- */
+.tabbar { display: none; }
+body { padding-bottom: var(--minuteurs-h, 0px); }  /* room for the running timers (minuteurs.js) */
+@media (max-width: 759px) {
+  :root { --tabs-h: calc(58px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom); background: var(--card); border-top: 1px solid var(--line); }
+  .tabbar a { position: relative; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .02em; text-decoration: none; color: var(--mute); }
+  .tabbar svg { width: 22px; height: 22px; }
+  .tabbar a[aria-current] { color: var(--brand-deep); }
+  .tabbar a[aria-current]::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; background: var(--brand); }
+  .tabbar .badge { position: absolute; top: 5px; left: calc(50% + 5px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+  body { padding-bottom: calc(var(--tabs-h) + var(--minuteurs-h, 0px)); }
+  .minuteurs { bottom: var(--tabs-h); padding-bottom: 0; }
+}
 
 /* --- Shared pieces --- */
 .kicker { font-size: 13.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cat); }
@@ -197,7 +208,36 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 /* --- Home --- */
 .home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; }
 .home-head h1, .courses-head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(44px, 9vw, 72px); line-height: .95; letter-spacing: -.02em; }
-.home-head span { font-family: var(--serif); font-size: 22px; color: var(--soft); }
+.home-head #count { font-family: var(--serif); font-size: 22px; color: var(--soft); }
+.home-side { display: inline-flex; align-items: center; gap: 14px; }
+/* Round button: the magnifying glass that opens search and filters */
+.round { position: relative; flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 50%; background: var(--card); display: grid; place-items: center; cursor: pointer; }
+.round[aria-expanded="true"] { background: var(--blank); }
+.round .badge { position: absolute; top: -5px; right: -5px; margin: 0; }
+.tools > .link { align-self: flex-start; }
+
+/* --- Home page: the idea of the day, my list, ways in --- */
+.idea { display: flex; flex-wrap: wrap; gap: 20px 36px; align-items: center; }
+.idea-pic { flex: 1 1 280px; aspect-ratio: 4 / 3; max-height: 340px; display: grid; place-items: center; overflow: hidden; background: var(--blank); }
+.idea-pic img { width: 100%; height: 100%; object-fit: cover; }
+.idea-pic .lk-duo { width: 132px; }
+.idea-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.idea-text h2 { font-size: clamp(34px, 7vw, 52px); line-height: 1; letter-spacing: -.015em; text-wrap: balance; }
+.idea-text h2 a { text-decoration: none; }
+.idea-text .deck { font-family: var(--serif); font-size: 20px; line-height: 1.3; }
+.idea-meta { font-size: 15px; font-weight: 600; }
+.idea-text .actions { margin-top: 6px; }
+.drawing-lots .idea-text { opacity: .35; transition: opacity .2s; }
+.idea-pic.no-photo { aspect-ratio: auto; height: 240px; }
+@media (max-width: 759px) { .idea-pic.no-photo { flex-basis: 100%; height: 150px; } .idea-pic.no-photo .lk-duo { width: 104px; } }
+.mylist { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; background: var(--card); border: 1px solid var(--ink); }
+.home-block { display: flex; flex-direction: column; gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.tile { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px 12px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--cat); text-decoration: none; }
+.tile:hover { background: var(--blank); }
+.tile b { font-family: var(--serif); font-weight: 600; font-size: 18px; line-height: 1.2; }  /* "Accompagnements" must fit */
+.tile span { font-size: 14px; color: var(--mute); }
+@media (max-width: 759px) { .tile b { font-size: 16px; } }
 .tools { display: flex; flex-direction: column; gap: 14px; }
 .tools .field { margin-bottom: -8px; }
 input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 0; background: var(--card);
@@ -333,7 +373,7 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; bord
 @media print {
   @page { size: A4; margin: 9mm 13mm; }
   :root { --paper: #fff; --blank: #fbf1e2; } /* paper stays white: ink and legibility */
-  body { font-size: 9.5pt; line-height: 1.35; }
+  body { font-size: 9.5pt; line-height: 1.35; padding-bottom: 0; }
   .no-print, .cuisine { display: none !important; }
   .print-only { display: flex !important; }
   p.print-only#for { display: block !important; }

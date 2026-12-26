@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
-import { ficheHtml, ICON, topNav, mascot } from "../site/fiche.js";
+import { ficheHtml, ICON, topNav, tabBar, mascot } from "../site/fiche.js";
 import { duo, duoSeul, reveal } from "../site/animations.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -233,6 +233,7 @@ ${FONTS}
 <body data-page="${name}"${style ? ` style="${style}"` : ""}>
 <div class="splash no-print" aria-hidden="true">${duo}</div>
 ${body}
+${tabBar({ accueil: "accueil", recettes: "recettes", fiche: "recettes", courses: "courses", ensemble: "ensemble" }[name])}
 ${data ? `<script type="application/json" id="data">${json(data)}</script>
 <script type="module" src="${A}/app.js"></script>` : `<script type="module">${READY}</script>`}
 </body>
@@ -288,7 +289,7 @@ const FACETS = [
   ["Statut", (r) => list(statut(r) || null)],
 ];
 
-function homePage() {
+function recipesPage() {
   const used = Object.keys(CATS).filter((c) => recipes.some((r) => r.cat === c));
   const groups = FACETS.map(([label, get]) => ({ label, values: [...new Set(recipes.flatMap(get))] })).filter((g) => g.values.length);
 
@@ -322,26 +323,25 @@ function homePage() {
 
   const body = `
 <main class="page">
-  ${topNav("accueil")}
+  ${topNav("recettes")}
   <div class="rule ink"></div>
 
   <header class="home-head">
     <h1>Toutes les recettes</h1>
-    <span id="count">${plural(recipes.length, "recette", "recettes")}</span>
+    <span class="home-side">
+      <span id="count">${plural(recipes.length, "recette", "recettes")}</span>
+      <button type="button" id="loupe" class="round" aria-expanded="false" aria-controls="tools" aria-label="Chercher et filtrer">${ICON.search}<span class="badge" id="loupe-n" hidden></span></button>
+    </span>
   </header>
 
-  <div class="tools">
+  <div class="tools" id="tools" hidden>
     <label class="field" for="q">Chercher une recette ou un ingrédient</label>
     <input id="q" type="search" autocomplete="off" placeholder="pkaïla, semoule…">
     <div class="chips" role="toolbar" aria-label="Filtrer par catégorie">
       <button type="button" class="chip" data-cat="" aria-pressed="true"><i></i>Toutes</button>
       ${used.map((c) => `<button type="button" class="chip" data-cat="${c}" aria-pressed="false" style="--cat:${CATS[c].color}"><i></i>${CATS[c].plural}</button>`).join("\n      ")}
     </div>
-    <div class="more-row">
-      <button type="button" id="more" class="btn" aria-expanded="false" aria-controls="panel">${ICON.filters}<span id="more-label">Plus de filtres</span></button>
-      <button type="button" id="clear" class="link" hidden>Tout effacer</button>
-    </div>
-    <div id="panel" class="panel" hidden>
+    <div id="panel" class="panel">
       ${groups
         .map(
           (g) => `<div class="group-f"><span class="field">${g.label}</span><div class="opts">${g.values
@@ -350,11 +350,67 @@ function homePage() {
         )
         .join("\n      ")}
     </div>
+    <button type="button" id="clear" class="link" hidden>Tout effacer</button>
   </div>
   ${sections}
   <div class="empty" id="empty" hidden>${duoSeul}<p>Aucune recette ne correspond à ces filtres.</p></div>
 </main>`;
-  return page({ title: `${SITE} — ${SUBTITLE}`, name: "accueil", body, data: {} });
+  return page({ title: `Toutes les recettes — ${SITE}`, name: "recettes", body, data: {} });
+}
+
+// --- Home page ------------------------------------------------------------------
+// Not a catalogue: one idea for today (picked in the browser, another on demand), what is in
+// my list, then ways into the recipes, by category and by craving.
+function homePage() {
+  const used = Object.keys(CATS).filter((c) => recipes.some((r) => r.cat === c));
+  const to = (group, value) => `/recettes#${encodeURIComponent(group)}=${encodeURIComponent(value)}`;
+  const counted = (values) => [...values.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+  // Cravings: the diets, then the most used labels
+  const envies = [...counted(recipes.flatMap((r) => r.regime)).map(([v]) => ["Régime", v]), ...counted(recipes.flatMap((r) => r.etiquettes)).slice(0, 6).map(([v]) => ["Étiquettes", v])];
+  const body = `
+<main class="page">
+  ${topNav("accueil")}
+  <div class="rule ink"></div>
+
+  <header class="courses-head">
+    <p class="kicker ink">${esc(SUBTITLE)}</p>
+    <h1>Qu’est-ce qu’on mange\u00a0?</h1>
+  </header>
+
+  <section class="idea" id="idea" aria-live="polite"></section>
+
+  <section class="mylist" id="mylist" hidden>
+    <h2 class="small">Ma liste</h2>
+    <p id="mylist-text"></p>
+    <div class="actions wide"><a class="btn primary" href="/ensemble">Générer mon mix</a><a class="btn" href="/courses">${ICON.basket}Liste de courses</a></div>
+  </section>
+
+  <section class="home-block">
+    <h2 class="small">Par catégorie</h2>
+    <div class="tiles">
+      ${used.map((c) => `<a class="tile" href="/recettes#cat=${c}" style="--cat:${CATS[c].color}"><b>${CATS[c].plural}</b><span>${plural(recipes.filter((r) => r.cat === c).length, "recette", "recettes")}</span></a>`).join("\n      ")}
+    </div>
+  </section>
+
+  ${envies.length ? `<section class="home-block">
+    <h2 class="small">Par envie</h2>
+    <div class="tags">${envies.map(([g, v]) => `<a href="${to(g, v)}">${esc(v)}</a>`).join("")}</div>
+  </section>` : ""}
+
+  <div class="actions wide"><a class="btn" href="/recettes">${ICON.book}Toutes les recettes (${recipes.length})</a></div>
+</main>`;
+  const data = {
+    recettes: recipes.map((r) => ({
+      slug: r.slug,
+      titre: r.titre,
+      accroche: r.accroche,
+      categorie: CATS[r.cat].label,
+      couleur: CATS[r.cat].color,
+      photo: r.photo || "",
+      meta: [portionsText(r.portions, r.portions.nombre), mainTime(r)].filter(Boolean).join(" · "),
+    })),
+  };
+  return page({ title: `${SITE} — ${SUBTITLE}`, name: "accueil", body, data });
 }
 
 // --- Shopping list ----------------------------------------------------------------
@@ -433,7 +489,7 @@ const notFoundPage = () =>
     <h1>Page introuvable</h1>
     <p class="deck">Cette recette n’existe pas, ou son adresse a changé.</p>
   </header>
-  <div class="actions"><a class="btn primary" href="/">Toutes les recettes</a></div>
+  <div class="actions"><a class="btn primary" href="/recettes">Toutes les recettes</a></div>
 </main>`,
   });
 
@@ -594,10 +650,11 @@ if (!CLEAR && !process.env.STATICRYPT_PASSWORD) {
 for (const d of CLEAR ? [STAGE] : [DIST, STAGE]) fs.rmSync(d, { recursive: true, force: true });
 fs.mkdirSync(STAGE, { recursive: true });
 fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
+fs.writeFileSync(path.join(STAGE, "recettes.html"), recipesPage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
 fs.writeFileSync(path.join(STAGE, "ensemble.html"), togetherPage());
 for (const r of recipes) {
-  if (["index", "courses", "ensemble", "assets", "photos", "404", "admin", "test-minuteur"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "recettes", "courses", "ensemble", "assets", "photos", "404", "admin", "test-minuteur"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 

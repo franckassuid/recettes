@@ -1,7 +1,7 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras, topNav } from "./fiche.js";
+import { ficheHtml, stepExtras, topNav, ICON } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
 import { duo, duoSeul, reveal, celebrate, pop } from "./animations.js";
 
@@ -223,17 +223,62 @@ const fiche = () => initFiche(data);
 // The number on "Cuisiner ensemble", in the top band of every page: dishes in my list
 let counted = null;
 const showCount = () => {
-  const badge = $("#menu-count");
-  if (!badge) return;
   const n = Object.keys(store.get("courses.plats", {})).length;
-  badge.textContent = n;
-  badge.hidden = !n;
-  if (counted != null && n > counted) pop(badge); // a dish has just joined the list
+  // twice on a page: in the top band (computer) and on the tab bar (phone)
+  for (const badge of $$(".menu-count")) {
+    badge.textContent = n;
+    badge.hidden = !n;
+    if (counted != null && n > counted) pop(badge); // a dish has just joined the list
+  }
   counted = n;
 };
 
 // --- Home -----------------------------------------------------------------------
+// One idea for today, the same all day long; "Une autre idée" draws another one.
 function accueil() {
+  const all = data.recettes;
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  let current = all[day % all.length];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const card = (r, drawing) => `
+    <a class="idea-pic${r.photo ? "" : " no-photo"}" href="/${r.slug}" tabindex="-1" aria-hidden="true">${!drawing && r.photo ? `<img src="/photos/${esc(r.photo)}" alt="">` : duoSeul}</a>
+    <div class="idea-text" style="--cat:${r.couleur}">
+      <p class="kicker">L’idée du jour · ${esc(r.categorie)}</p>
+      <h2><a href="/${r.slug}">${esc(r.titre)}</a></h2>
+      ${r.accroche ? `<p class="deck">${esc(r.accroche)}</p>` : ""}
+      ${r.meta ? `<p class="idea-meta">${esc(r.meta)}</p>` : ""}
+      <div class="actions wide"><a class="btn primary" href="/${r.slug}">Voir la recette</a>${all.length > 1 ? `<button type="button" class="btn" id="another">${ICON.again}Une autre idée</button>` : ""}</div>
+    </div>`;
+  const show = (r, drawing = false) => {
+    $("#idea").innerHTML = card(r, drawing);
+    $("#idea").classList.toggle("drawing-lots", drawing);
+    $("#another")?.addEventListener("click", another);
+  };
+  // The fork and the spoon take the place of the picture while the lots are drawn
+  const another = () => {
+    const others = all.filter((r) => r !== current);
+    current = others[Math.floor(Math.random() * others.length)];
+    if (calm) return show(current), $("#another")?.focus();
+    show(current, true);
+    setTimeout(() => {
+      show(current);
+      $("#another")?.focus();
+    }, 700);
+  };
+  show(current);
+
+  // My list, when it holds something: straight to the mix or to the shopping list
+  const bySlug = Object.fromEntries(all.map((r) => [r.slug, r]));
+  const mine = Object.keys(store.get("courses.plats", {})).filter((slug) => bySlug[slug]);
+  if (mine.length) {
+    $("#mylist").hidden = false;
+    $("#mylist-text").textContent = `${mine.length} ${mine.length > 1 ? "plats" : "plat"} : ${mine.map((slug) => bySlug[slug].titre).join(", ")}.`;
+  }
+}
+
+// --- All the recipes --------------------------------------------------------------
+function recettes() {
   // "My list": the dishes picked for the shopping list and for cooking together
   const plats = store.get("courses.plats", {});
   const showList = () => {
@@ -274,18 +319,30 @@ function accueil() {
       s.hidden = n === 0;
       $("[data-count]", s).textContent = `${n} ${n > 1 ? "recettes" : "recette"}`;
     }
-    const picked = groups.reduce((sum, [, set]) => sum + set.size, 0);
+    // On the magnifying glass: how many things narrow the list, visible when it is closed
+    const picked = groups.reduce((sum, [, set]) => sum + set.size, 0) + (cat ? 1 : 0) + (q ? 1 : 0);
     $("#count").textContent = `${shown} ${shown > 1 ? "recettes" : "recette"}`;
     $("#empty").hidden = shown > 0;
-    $("#more-label").textContent = picked ? `Plus de filtres (${picked})` : "Plus de filtres";
+    $("#loupe-n").textContent = picked;
+    $("#loupe-n").hidden = picked === 0;
     $("#clear").hidden = picked === 0;
   };
+  const pickCat = (value) => {
+    cat = value;
+    for (const x of $$(".chips .chip")) x.setAttribute("aria-pressed", String(x.dataset.cat === value));
+  };
+  // Search and filters sit behind the magnifying glass
+  const open = (on, focus = true) => {
+    $("#tools").hidden = !on;
+    $("#loupe").setAttribute("aria-expanded", String(on));
+    if (on && focus) $("#q").focus();
+  };
+  $("#loupe").addEventListener("click", () => open($("#tools").hidden));
 
   $("#q").addEventListener("input", apply);
   for (const b of $$(".chips .chip"))
     b.addEventListener("click", () => {
-      cat = b.dataset.cat;
-      for (const x of $$(".chips .chip")) x.setAttribute("aria-pressed", String(x === b));
+      pickCat(b.dataset.cat);
       apply();
     });
   for (const b of $$("#panel .chip"))
@@ -296,16 +353,22 @@ function accueil() {
       b.setAttribute("aria-pressed", String(on));
       apply();
     });
-  $("#more").addEventListener("click", () => {
-    const panel = $("#panel");
-    panel.hidden = !panel.hidden;
-    $("#more").setAttribute("aria-expanded", String(!panel.hidden));
-  });
   $("#clear").addEventListener("click", () => {
     for (const set of Object.values(active)) set.clear();
     for (const b of $$("#panel .chip")) b.setAttribute("aria-pressed", "false");
+    pickCat("");
+    $("#q").value = "";
     apply();
   });
+
+  // Coming from the home page: /recettes#cat=dessert, /recettes#Étiquettes=Grande%20tablée
+  const [key, value] = location.hash.slice(1).split("=").map((s) => decodeURIComponent(s || ""));
+  const chip = key === "cat" ? $$(".chips .chip").find((b) => b.dataset.cat === value && value) : $$("#panel .chip").find((b) => b.dataset.group === key && b.dataset.value === value);
+  if (chip) {
+    open(true, false);
+    chip.click();
+    history.replaceState(null, "", location.pathname); // a reload or a tap on "Recettes" shows them all again
+  }
 }
 
 // --- Shared by the shopping list and the "cook together" page ---------------------
@@ -617,7 +680,7 @@ function ensemble() {
 // The page stays invisible until it is built (see FIRST_PAINT in the build): show it now,
 // even if something above failed
 try {
-  ({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();
+  ({ fiche, accueil, recettes, courses, ensemble })[document.body.dataset.page]?.();
   showCount();
   initTimers();
 } finally {

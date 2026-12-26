@@ -11,29 +11,42 @@ export const ICON = {
   basket: svg(`<path d="M2.5 8h15l-1.6 8.5H4.1zM6.5 8l3.5-5 3.5 5"/>`),
   download: svg(`<path d="M10 3v10M6 9.5l4 4 4-4M4 17h12"/>`),
   clock: svg(`<circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/>`),
+  home: svg(`<path d="M3 9.5 10 3.5l7 6V17h-4.5v-5h-5v5H3z"/>`),
+  book: svg(`<path d="M10 5.5C8.5 4.2 6.3 3.8 3 4v11c3.3-.2 5.5.2 7 1.5 1.5-1.3 3.7-1.7 7-1.5V4c-3.3-.2-5.5.2-7 1.5zM10 5.5v11"/>`),
+  search: svg(`<circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/>`),
+  again: svg(`<path d="M16.5 10a6.5 6.5 0 0 1-11.6 4M3.5 10a6.5 6.5 0 0 1 11.6-4"/><path d="M15.5 3v3.2h-3.2M4.5 17v-3.2h3.2"/>`),
   filters: svg(`<path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/>`),
 };
 
-// The Laulau Kikikuisine logo of the top band, a link to the home page: the whole logo,
-// or (compact) the symbol alone on a phone, where other links share the band
-export const brand = (compact = true) =>
-  `<a class="brand${compact ? " compact" : ""}" href="/" aria-label="Laulau Kikikuisine, toutes les recettes"><img class="brand-full" src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"><img class="brand-mark" src="/assets/branding/favicon.svg" alt="" width="36" height="36"></a>`;
+// The Laulau Kikikuisine logo of the top band: a link to the home page
+export const brand = () =>
+  `<a class="brand" href="/" aria-label="Laulau Kikikuisine, accueil"><img src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"></a>`;
 
-// The band at the top of every page: the logo (a link home), then the places of the notebook.
-// `current` ("accueil", "ensemble", "courses" or nothing) marks the page we are on. Words sit
-// inside a plain <span>: bare text in a flex link loses its spaces.
-export const topNav = (current = "") => {
-  const link = (key, href, icon, long, short, extra = "") =>
-    `<a href="${href}" class="with-icon${key === "accueil" ? " home-link" : ""}"${current === key ? ' aria-current="page"' : ""}>${icon}<span><span class="long">${long} </span>${short}</span>${extra}</a>`;
-  return `<nav class="top no-print" aria-label="Carnet">
-    ${brand(current !== "accueil")}
+// The places of the notebook. `current` is where we are ("accueil", "recettes", "ensemble",
+// "courses" or nothing); a recipe page counts as "recettes".
+const PLACES = [
+  ["accueil", "/", "home", "", "Accueil"],
+  ["recettes", "/recettes", "book", "Toutes les", "Recettes"],
+  ["ensemble", "/ensemble", "clock", "Cuisiner", "Ensemble"],
+  ["courses", "/courses", "basket", "Liste de", "Courses"],
+];
+const count = `<span class="badge menu-count" hidden></span>`; // dishes in my list, filled by app.js
+
+// On a computer: the band at the top of every page, logo then links. Words sit inside a plain
+// <span>: bare text in a flex link loses its spaces.
+export const topNav = (current = "") => `<nav class="top no-print" aria-label="Carnet">
+    ${brand()}
     <span class="top-links">
-      ${current === "accueil" ? "" : link("accueil", "/", "", "Toutes les", "recettes")}
-      ${link("ensemble", "/ensemble", ICON.clock, "Cuisiner", "ensemble", `<span class="badge" id="menu-count" hidden></span>`)}
-      ${link("courses", "/courses", ICON.basket, "Liste de", "courses")}
+      ${PLACES.slice(1)
+        .map(([key, href, icon, long, short]) => `<a href="${href}" class="with-icon"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span><span class="long">${long} </span>${short}</span>${key === "ensemble" ? count : ""}</a>`)
+        .join("\n      ")}
     </span>
   </nav>`;
-};
+
+// On a phone: tabs at the bottom of the screen, like an app. Written once per page by the build.
+export const tabBar = (current = "") => `<nav class="tabbar no-print" aria-label="Onglets">
+  ${PLACES.map(([key, href, icon, , label]) => `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span>${label}</span>${key === "ensemble" ? count : ""}</a>`).join("\n  ")}
+</nav>`;
 
 // The fork and the spoon of the logo stand in for a recipe that has no photo yet
 export const mascot = `<img src="/assets/branding/symbole-orange.svg" alt="">`;

@@ -110,7 +110,7 @@ function render() {
   }
   bar.hidden = !timers.length;
   // Leave room for the bar at the bottom of the page
-  if (bar.parentElement === document.body) document.body.style.paddingBottom = timers.length ? `${bar.offsetHeight}px` : "";
+  document.documentElement.style.setProperty("--minuteurs-h", bar.parentElement === document.body && timers.length ? `${bar.offsetHeight}px` : "0px");
 }
 
 function tick() {
@@ -145,7 +145,6 @@ export function startTimer(nom, minutes) {
 // hides everything else)
 export function mountTimers(parent = document.body) {
   if (bar.parentElement !== parent) {
-    document.body.style.paddingBottom = "";
     const nav = parent === document.body ? null : parent.querySelector(".cuisine-nav");
     nav ? nav.before(bar) : ((parent !== document.body && parent.querySelector(".cuisine-in")) || parent).append(bar);
   }
