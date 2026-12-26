@@ -36,13 +36,26 @@ mise_en_place:
   - "Coriandre : peser 20 g."
 
 etapes:
-  - Couper le paleron en morceaux d’environ 5 cm et le masser avec un filet d’huile. Équeuter la menthe. Mixer grossièrement la moitié de la menthe, 1 oignon et 4 gousses d’ail. Réserver en gardant des morceaux.
-  - Dans une cocotte-minute, faire chauffer l’huile. Faire rissoler la viande 5 à 10 min, puis ajouter le second oignon coupé et faire revenir encore 5 à 10 min.
-  - Ajouter le mélange menthe-oignon-ail et 3 gousses d’ail. Incorporer la pkaïla, un peu d’eau pour rincer le pot et la coriandre. Cuire 10 min à feu vif, sans couvrir.
-  - "Ajouter 2 pots d’eau, le cube de bouillon et les 2 dernières gousses d’ail. Fermer et porter sous pression. Baisser à feu moyen : 1 h de cuisson sous pression au total."
-  - À 30 min, laisser entièrement retomber la pression avant d’ouvrir. Remuer, ajouter la moitié de la menthe restante, refermer et poursuivre les 30 min restantes sous pression.
-  - Après décompression, ajouter les haricots blancs cuits et laisser mijoter 15 min à découvert.
-  - Faire cuire les merguez séparément, environ 2 par personne.
+  - texte: Couper le paleron en morceaux d’environ 5 cm et le masser avec un filet d’huile. Équeuter la menthe. Mixer grossièrement la moitié de la menthe, 1 oignon et 4 gousses d’ail. Réserver en gardant des morceaux.
+    actif: 15
+    estime: true
+  - texte: Dans une cocotte-minute, faire chauffer l’huile. Faire rissoler la viande 5 à 10 min, puis ajouter le second oignon coupé et faire revenir encore 5 à 10 min.
+    actif: 20
+  - texte: Ajouter le mélange menthe-oignon-ail et 3 gousses d’ail. Incorporer la pkaïla, un peu d’eau pour rincer le pot et la coriandre. Cuire 10 min à feu vif, sans couvrir.
+    actif: 10
+  - texte: "Ajouter 2 pots d’eau, le cube de bouillon et les 2 dernières gousses d’ail. Fermer et porter sous pression. Baisser à feu moyen : 1 h de cuisson sous pression au total."
+    actif: 5
+    attente: 30
+  - texte: À 30 min, laisser entièrement retomber la pression avant d’ouvrir. Remuer, ajouter la moitié de la menthe restante, refermer et poursuivre les 30 min restantes sous pression.
+    actif: 10
+    attente: 30
+  - texte: Après décompression, ajouter les haricots blancs cuits et laisser mijoter 15 min à découvert.
+    actif: 5
+    attente: 15
+  - texte: Faire cuire les merguez séparément, environ 2 par personne.
+    actif: 15
+    estime: true
+    pendant: true
 
 notes:
   - "L’ail s’ajoute en trois fois : 4 gousses, puis 3, puis 2."

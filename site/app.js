@@ -1,5 +1,6 @@
-// Behaviour of the three page types: recipe page, home, shopping list.
+// Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
+import { plan, clock, duration } from "./planning.js";
 
 const data = JSON.parse(document.getElementById("data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -249,50 +250,73 @@ function accueil() {
   });
 }
 
+// --- Shared by the shopping list and the "cook together" page ---------------------
+// Both use the same selection of dishes (slug -> portions), kept on the device.
+const loadDishes = (bySlug) => Object.fromEntries(Object.entries(store.get("courses.plats", {})).filter(([slug]) => bySlug[slug]));
+
+const dishesHtml = (recettes, plats) =>
+  recettes
+    .map((r) => {
+      const on = plats[r.slug] != null;
+      const label = portionsText(r.portions, on ? plats[r.slug] : r.portions.nombre);
+      return on
+        ? `<div class="dish on"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="true"><span>${esc(r.titre)}</span><small>Retirer</small></button>
+             <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions">−</button>${esc(label)}<button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions">+</button></span></div>`
+        : `<div class="dish"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="false"><span>${esc(r.titre)} <small>· ${esc(label)}</small></span><small>+ Ajouter</small></button></div>`;
+    })
+    .join("");
+
+// A click in the picker: add, remove, or change the portions. True when something changed.
+const pickDish = (ev, plats, bySlug) => {
+  const t = ev.target.closest("button");
+  if (t?.dataset.pick) {
+    const slug = t.dataset.pick;
+    if (plats[slug] != null) delete plats[slug];
+    else plats[slug] = bySlug[slug].portions.nombre;
+  } else if (t?.dataset.por) {
+    const slug = t.dataset.por;
+    const step = stepOf(bySlug[slug].portions.nombre);
+    plats[slug] = Math.max(step, plats[slug] + Number(t.dataset.d) * step);
+  } else return false;
+  store.set("courses.plats", plats);
+  return true;
+};
+
+// The same ingredient across dishes ([recipe, portions] pairs), added up when the unit is shared
+const mergeIngredients = (dishes) => {
+  const map = new Map();
+  for (const [r, n] of dishes) {
+    const factor = n / r.portions.nombre;
+    for (const ing of r.ingredients) {
+      const key = norm(ing.cle || ing.nom);
+      const m = map.get(key) ?? { key, nom: capital(ing.cle || ing.nom), rayon: ing.rayon || "autre", sums: new Map(), texts: new Set(), from: new Set() };
+      const b = bounds(ing, factor);
+      if (b) {
+        const u = ing.u || "";
+        const sum = m.sums.get(u) ?? { min: 0, max: 0, environ: false };
+        m.sums.set(u, { min: sum.min + b.min, max: sum.max + b.max, environ: sum.environ || !!ing.environ });
+      } else if (ing.texte) m.texts.add(ing.texte);
+      m.from.add(r.titre);
+      map.set(key, m);
+    }
+  }
+  return [...map.values()].map((m) => ({
+    ...m,
+    qty: [...[...m.sums].map(([u, sum]) => formatBounds(sum, u, sum.environ)), ...m.texts].join(" + "),
+  }));
+};
+
 // --- Shopping list ----------------------------------------------------------------
 function courses() {
   const bySlug = Object.fromEntries(data.recettes.map((r) => [r.slug, r]));
   // plats: slug -> portions ; faits: ingredient key -> true
-  let plats = Object.fromEntries(Object.entries(store.get("courses.plats", {})).filter(([slug]) => bySlug[slug]));
+  const plats = loadDishes(bySlug);
   let faits = store.get("courses.faits", {});
-  const save = () => { store.set("courses.plats", plats); store.set("courses.faits", faits); };
-
-  // Merge the same ingredient across the picked dishes; add up what shares a unit
-  const merged = () => {
-    const map = new Map();
-    for (const [slug, n] of Object.entries(plats)) {
-      const r = bySlug[slug];
-      const factor = n / r.portions.nombre;
-      for (const ing of r.ingredients) {
-        const key = norm(ing.cle || ing.nom);
-        const m = map.get(key) ?? { key, nom: capital(ing.cle || ing.nom), rayon: ing.rayon || "autre", sums: new Map(), texts: new Set(), from: new Set() };
-        const b = bounds(ing, factor);
-        if (b) {
-          const u = ing.u || "";
-          const s = m.sums.get(u) ?? { min: 0, max: 0, environ: false };
-          m.sums.set(u, { min: s.min + b.min, max: s.max + b.max, environ: s.environ || !!ing.environ });
-        } else if (ing.texte) m.texts.add(ing.texte);
-        m.from.add(r.titre);
-        map.set(key, m);
-      }
-    }
-    return [...map.values()].map((m) => ({
-      ...m,
-      qty: [...[...m.sums].map(([u, s]) => formatBounds(s, u, s.environ)), ...m.texts].join(" + "),
-    }));
-  };
+  const save = () => store.set("courses.faits", faits);
+  const merged = () => mergeIngredients(Object.entries(plats).map(([slug, n]) => [bySlug[slug], n]));
 
   const render = () => {
-    $("#dishes").innerHTML = data.recettes
-      .map((r) => {
-        const on = plats[r.slug] != null;
-        const label = portionsText(r.portions, on ? plats[r.slug] : r.portions.nombre);
-        return on
-          ? `<div class="dish on"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="true"><span>${esc(r.titre)}</span><small>Retirer</small></button>
-               <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions">−</button>${esc(label)}<button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions">+</button></span></div>`
-          : `<div class="dish"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="false"><span>${esc(r.titre)} <small>· ${esc(label)}</small></span><small>+ Ajouter</small></button></div>`;
-      })
-      .join("");
+    $("#dishes").innerHTML = dishesHtml(data.recettes, plats);
 
     const all = merged();
     $("#aisles").innerHTML = Object.entries(data.rayons)
@@ -314,21 +338,7 @@ function courses() {
     $("#for").textContent = "Pour : " + Object.entries(plats).map(([slug, n]) => `${bySlug[slug].titre} (${portionsText(bySlug[slug].portions, n)})`).join(", ");
   };
 
-  $("#dishes").addEventListener("click", (ev) => {
-    const t = ev.target.closest("button");
-    if (!t) return;
-    if (t.dataset.pick) {
-      const slug = t.dataset.pick;
-      if (plats[slug] != null) delete plats[slug];
-      else plats[slug] = bySlug[slug].portions.nombre;
-    } else if (t.dataset.por) {
-      const slug = t.dataset.por;
-      const step = stepOf(bySlug[slug].portions.nombre);
-      plats[slug] = Math.max(step, plats[slug] + Number(t.dataset.d) * step);
-    }
-    save();
-    render();
-  });
+  $("#dishes").addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && render());
   $("#aisles").addEventListener("change", (ev) => {
     const key = ev.target.dataset.key;
     if (!key) return;
@@ -341,4 +351,130 @@ function courses() {
   render();
 }
 
-({ fiche, accueil, courses })[document.body.dataset.page]?.();
+// --- Cooking several dishes at once ---------------------------------------------------
+function ensemble() {
+  const bySlug = Object.fromEntries(data.recettes.map((r) => [r.slug, r]));
+  const plats = loadDishes(bySlug);
+  const singular = (key) => key.replace(/[sx]$/, "");
+  // Ticked lines survive a reload and are forgotten when the tab is closed
+  let faits = new Set();
+  try {
+    faits = new Set(JSON.parse(sessionStorage.getItem("ensemble.faits")) || []);
+  } catch {}
+  const saveFaits = () => {
+    try {
+      sessionStorage.setItem("ensemble.faits", JSON.stringify([...faits]));
+    } catch {}
+  };
+  const tick = (id, label, cls = "check") =>
+    `<label class="${cls}${faits.has(id) ? " done" : ""}"><input type="checkbox" data-id="${esc(id)}"${faits.has(id) ? " checked" : ""}>${label}</label>`;
+
+  // "Ail : éplucher 9 gousses" from every dish, grouped under "Ail" with the total to take out
+  const prepHtml = (dishes) => {
+    const totals = new Map(mergeIngredients(dishes.map((r) => [r, plats[r.slug]])).map((m) => [singular(m.key), m]));
+    const groups = new Map();
+    for (const r of dishes)
+      r.mise_en_place.forEach((line, i) => {
+        const cut = line.indexOf(" : ");
+        const label = cut > 0 ? line.slice(0, cut) : "Autres";
+        const key = singular(norm(label));
+        const g = groups.get(key) ?? { key, label, lines: [], dishes: new Set() };
+        g.lines.push({ id: `prep.${r.slug}.${i}`, dish: r, text: cut > 0 ? capital(line.slice(cut + 3)) : line });
+        g.dishes.add(r.slug);
+        groups.set(key, g);
+      });
+    if (!groups.size) return "";
+    // What several dishes share comes first: that is where doing it all at once saves time
+    const sorted = [...groups.values()].sort((a, b) => b.dishes.size - a.dishes.size);
+    const scaled = dishes.some((r) => plats[r.slug] !== r.portions.nombre);
+    return `<h2 class="small">Avant de commencer</h2>
+      <p class="hint">À sortir, peser et couper avant d’allumer le feu, ingrédient par ingrédient.</p>
+      ${sorted
+        .map((g) => {
+          const total = totals.get(g.key);
+          const all = total && total.from.size > 1 && total.qty ? `<span class="all">${esc(total.qty)} en tout</span>` : "";
+          return `<div class="prep-group"><h3 class="group">${esc(g.label)}${all}</h3>${g.lines
+            .map((l) => tick(l.id, `<span>${dishes.length > 1 ? `<b style="color:${l.dish.couleur}">${esc(l.dish.titre)}</b> — ` : ""}${esc(l.text)}</span>`))
+            .join("")}</div>`;
+        })
+        .join("")}
+      ${scaled ? `<p class="scale-note">Les quantités écrites dans ces lignes et dans les étapes restent celles des fiches de base.</p>` : ""}`;
+  };
+
+  const timelineHtml = (dishes, p, at) => {
+    const rows = p.tasks.map((t) => {
+      const r = bySlug[t.dish];
+      const e = r.etapes[t.index];
+      const busy = t.end - t.start;
+      const wait = t.waitEnd - t.end;
+      const meta = [];
+      if (busy) meta.push(duration(busy));
+      if (e.attente && wait) meta.push(`puis ${duration(wait)} sans toi, jusqu’à ${clock(at + t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
+      else if (wait && !e.pendant) meta.push(`la suite à ${clock(at + t.waitEnd)}`);
+      if (e.estime) meta.push("durée estimée");
+      const during = t.during.map((slug) => `« ${bySlug[slug].titre} »`).join(" et ");
+      return tick(
+        `step.${t.dish}.${t.index}`,
+        `<span class="tl-time">${clock(at + t.start)}</span>
+         <span class="tl-body" style="--cat:${r.couleur}">
+           <span class="tl-dish">${esc(r.titre)} · étape ${t.index + 1}</span>
+           <span class="tl-text">${esc(e.texte)}</span>
+           <small>${esc(meta.join(" · "))}</small>
+           ${during ? `<small class="tl-during">Pendant que ${esc(during)} ${t.during.length > 1 ? "cuisent ou reposent" : "cuit ou repose"}</small>` : ""}
+         </span>`,
+        "tl-row"
+      );
+    });
+    return `<h2>Déroulé</h2>
+      <p class="hint">Tout ce qui est dans « Avant de commencer » est prêt à ${clock(at + p.start)}.</p>
+      <div class="tl">${rows.join("")}
+        <div class="tl-row end"><span></span><span class="tl-time">${clock(at)}</span><span class="tl-body"><span class="tl-text">À table.</span></span></div>
+      </div>
+      ${dishes.some((r) => r.etapes.some((e) => e.estime)) ? `<p class="scale-note">« Durée estimée » : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.</p>` : ""}`;
+  };
+
+  const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const heure = $("#heure");
+  heure.value = /^\d\d:\d\d$/.test(store.get("ensemble.heure", "")) ? store.get("ensemble.heure") : "20:00";
+  let current = { start: 0 };
+
+  const render = () => {
+    const later = data.recettes.filter((r) => !r.minutee).map((r) => r.titre);
+    $("#dishes").innerHTML = dishesHtml(data.recettes.filter((r) => r.minutee), plats) + (later.length ? `<p class="later">Pas encore minutées : ${esc(later.join(", "))}.</p>` : "");
+    const dishes = data.recettes.filter((r) => r.minutee && plats[r.slug] != null);
+    const at = minutes(heure.value || "20:00");
+    current = plan(dishes.map((r) => ({ id: r.slug, steps: r.etapes })));
+    const any = dishes.length > 0;
+    $("#summary").textContent = any ? `Début à ${clock(at + current.start)}, à table à ${clock(at)} : ${duration(-current.start)} du premier geste au service.` : "";
+    $("#prep").innerHTML = any ? prepHtml(dishes) : "";
+    $("#timeline").innerHTML = any ? timelineHtml(dishes, current, at) : "";
+    $("#prep").hidden = !$("#prep").innerHTML;
+    for (const id of ["serve", "timeline", "tools"]) $("#" + id).hidden = !any;
+    $("#empty").hidden = any;
+  };
+
+  $("#dishes").addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && render());
+  heure.addEventListener("change", () => {
+    if (heure.value) store.set("ensemble.heure", heure.value);
+    render();
+  });
+  // Serving time = now + the length of the plan, rounded up to five minutes
+  $("#now").addEventListener("click", () => {
+    const now = new Date();
+    heure.value = hhmm(Math.ceil((now.getHours() * 60 + now.getMinutes() - current.start) / 5) * 5);
+    heure.dispatchEvent(new Event("change"));
+  });
+  document.addEventListener("change", (ev) => {
+    const id = ev.target.dataset?.id;
+    if (!id) return;
+    ev.target.checked ? faits.add(id) : faits.delete(id);
+    ev.target.closest("label").classList.toggle("done", ev.target.checked);
+    saveFaits();
+  });
+  $("#uncheck").addEventListener("click", () => { faits = new Set(); saveFaits(); render(); });
+  $("#pdf").addEventListener("click", () => window.print());
+  render();
+}
+
+({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();

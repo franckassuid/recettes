@@ -49,6 +49,9 @@ mise_en_place:                         # « Avant de commencer » : à sortir, p
 etapes:                                # une action par étape ; { section: Titre } pour un intertitre
   - section: Le bouillon
   - Mettre la carcasse dans une grande marmite.
+  - texte: Fermer et cuire 30 min sous pression.     # étape minutée (voir « Cuisiner ensemble »)
+    actif: 5                                         # minutes où l'on est occupé
+    attente: 30                                      # minutes où ça cuit ou repose tout seul
 notes: ["…"]
 variantes: ["…"]
 ```
@@ -62,6 +65,33 @@ Rayons : `fruits-legumes`, `boucherie`, `poissonnerie`, `cremerie`, `boulangerie
 Garde-fou : le build refuse un champ inconnu ou mal écrit (`ingrédients`, `quantite`…), une
 catégorie, une difficulté, un régime ou un rayon hors liste, et un `q` qui n'est pas un nombre.
 Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run apercu` avant de pousser.
+
+## Cuisiner ensemble
+
+`/ensemble` : on coche plusieurs plats (la même sélection que la liste de courses), on donne
+l'heure du repas, et le site calcule un seul déroulé. Les « Avant de commencer » sont regroupés
+par ingrédient (le texte avant « : » dans `mise_en_place`), avec le total à sortir quand
+plusieurs plats partagent l'ingrédient. Le calcul est dans `site/planning.js` : il part de
+l'heure du repas, place chaque étape le plus tard possible et glisse les étapes d'un plat dans
+les attentes des autres (une seule personne en cuisine, jamais deux gestes en même temps).
+
+Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'écrit alors
+
+```yaml
+  - texte: "Ajouter l'eau, fermer : 30 min sous pression."
+    actif: 5          # minutes occupé (0 possible)
+    attente: 30       # puis minutes sans intervention ; absent = 0
+    estime: true      # la source ne donne pas cette durée : c'est une estimation
+    pendant: true     # se fait pendant l'attente de l'étape précédente (ex. griller les merguez)
+```
+
+- Toutes les étapes d'une recette sont minutées, ou aucune (le build refuse le mélange).
+- Durée donnée par la source : la reprendre telle quelle, le haut de la fourchette pour
+  « 5 à 10 min ». Durée absente de la source : l'estimer et mettre `estime: true`, la page
+  l'affiche comme « durée estimée » et Franck la corrige après avoir cuisiné.
+- Le texte des étapes ne change pas : le site calcule, il ne réécrit rien.
+- Recettes minutées à ce jour : pkaïla, salade de poivrons (essai). Les autres attendent
+  le feu vert de Franck.
 
 ## Page admin
 
@@ -115,7 +145,8 @@ Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
 
 - `scripts/build.mjs` : le gabarit (accueil, fiche, liste de courses) et le chiffrement.
 - `site/style.css`, `site/app.js`, `site/quantites.js` : design Carnet, portions, filtres,
-  mode cuisine, mode courses. `quantites.js` sert au build et au navigateur.
+  mode cuisine, mode courses, cuisiner ensemble. `quantites.js` sert au build et au navigateur.
+- `site/planning.js` : calcul du déroulé à plusieurs plats.
 - `site/fonts/`, `site/fonts.css` : polices ; `site/icons/`, `site/manifest.webmanifest` : icône
   d'écran d'accueil.
 - `scripts/password_template.html` : la page de mot de passe.

@@ -50,6 +50,7 @@ const REGIMES = { vegan: ["Végétarien", "Vegan"], vegetarien: ["Végétarien"]
 const ICON = {
   basket: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h15l-1.6 8.5H4.1zM6.5 8l3.5-5 3.5 5"/></svg>`,
   download: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10M6 9.5l4 4 4-4M4 17h12"/></svg>`,
+  clock: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>`,
   filters: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg>`,
 };
 
@@ -69,6 +70,7 @@ const KEYS = {
   temps: ["preparation", "cuisson", "repos", "total"],
   ingredient: ["q", "q2", "u", "nom", "sing", "note", "texte", "environ", "rayon", "cle", "courses"],
   groupe: ["groupe", "liste"],
+  etape: ["texte", "actif", "attente", "estime", "pendant"],
 };
 const DIFFICULTES = ["Facile", "Moyenne", "Technique"];
 
@@ -105,14 +107,27 @@ function loadRecipe(file) {
       if (i.q2 != null && i.q == null) fail(`q2 sans q pour ${i.nom}`);
     }
 
-  // Steps: strings, with optional { section: "…" } headings in between
+  // Steps: a text, or { texte, actif, attente, estime, pendant } when the step is timed
+  // (minutes: busy, then cooking alone), with optional { section: "…" } headings in between
   let section = "";
   const etapes = [];
   for (const e of list(d.etapes)) {
-    if (e && typeof e === "object") section = e.section || "";
-    else if (e != null && String(e).trim()) etapes.push({ section, texte: String(e) });
-    if (e && typeof e === "object" && Object.keys(e).some((k) => k !== "section")) fail("une étape est soit un texte, soit { section: Titre } (texte avec « : » ? mets-le entre guillemets)");
+    if (e && typeof e === "object") {
+      if ("section" in e) {
+        if (Object.keys(e).length > 1) fail("un intertitre s'écrit seul : { section: Titre }");
+        section = e.section || "";
+        continue;
+      }
+      checkKeys(e, "etape", "étape");
+      if (!e.texte) fail("une étape minutée a besoin de son texte (texte avec « : » ? mets-le entre guillemets)");
+      for (const k of ["actif", "attente"]) if (e[k] != null && (!Number.isInteger(e[k]) || e[k] < 0)) fail(`${k} se compte en minutes entières (étape « ${String(e.texte).slice(0, 30)}… »)`);
+      if (e.pendant && (!etapes.length || e.attente)) fail("pendant: true se met sur une étape faite pendant l'attente de la précédente, sans attente à elle");
+      etapes.push({ section, texte: String(e.texte), actif: e.actif, attente: e.attente || 0, estime: !!e.estime, pendant: !!e.pendant });
+    } else if (e != null && String(e).trim()) etapes.push({ section, texte: String(e) });
   }
+  // All the steps are timed, or none: half a timeline would be a wrong one
+  const minutee = etapes.every((e) => e.actif != null);
+  if (!minutee && etapes.some((e) => e.actif != null)) fail("minutage incomplet : chaque étape doit avoir sa durée « actif », ou aucune");
   if (!etapes.length) fail("etapes manquantes");
   const photo = d.photo ? path.basename(String(d.photo)) : ""; // "/photos/x.webp" (admin) or "x.jpg" (by hand)
   if (photo && !fs.existsSync(path.join(ROOT, "photos", photo))) fail(`photo introuvable : photos/${photo}`);
@@ -137,6 +152,7 @@ function loadRecipe(file) {
     groupes,
     mise_en_place: list(d.mise_en_place),
     etapes,
+    minutee,
     notes: list(d.notes),
     variantes: list(d.variantes),
     photo,
@@ -353,8 +369,11 @@ function homePage() {
   const body = `
 <main class="page">
   <nav class="top">
-    <span>${SITE}<span class="long"> · ${SUBTITLE}</span></span>
-    <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
+    <span>Carnet<span class="long"> de recettes · ${SUBTITLE}</span></span>
+    <span class="top-links">
+      <a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span></a>
+      <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
+    </span>
   </nav>
   <div class="rule ink"></div>
 
@@ -394,7 +413,7 @@ function homePage() {
 function shoppingPage() {
   const body = `
 <main class="page narrow">
-  <nav class="top no-print"><a href="/">← Toutes les recettes</a></nav>
+  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/ensemble" class="with-icon">${ICON.clock}<span>Cuisiner ensemble</span></a></nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Mode courses</p>
@@ -423,6 +442,54 @@ function shoppingPage() {
     })),
   };
   return page({ title: `Liste de courses — ${SITE}`, name: "courses", body, data });
+}
+
+// --- Cooking several dishes at once ---------------------------------------------------
+// The page picks the dishes (same selection as the shopping list), groups what has to be
+// cut or weighed by ingredient, and lays the steps of all the dishes on one timeline that
+// ends at the time of the meal. The timeline is computed in the browser (site/planning.js).
+function togetherPage() {
+  const body = `
+<main class="page narrow">
+  <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/courses" class="with-icon">${ICON.basket}<span>Liste de courses</span></a></nav>
+  <div class="rule ink"></div>
+  <header class="courses-head">
+    <p class="kicker ink">Plusieurs plats</p>
+    <h1>Cuisiner ensemble</h1>
+    <p class="deck" id="summary"></p>
+  </header>
+  <section class="no-print">
+    <span class="field">Plats au menu</span>
+    <div id="dishes" class="dishes"></div>
+  </section>
+  <section class="serve no-print" id="serve" hidden>
+    <label class="field" for="heure">On passe à table à</label>
+    <div class="serve-row">
+      <input id="heure" type="time" step="300">
+      <button type="button" id="now" class="btn">Je commence maintenant</button>
+    </div>
+  </section>
+  <section id="prep" class="prep" hidden></section>
+  <section id="timeline" hidden></section>
+  <p class="empty" id="empty" hidden>Choisis au moins un plat pour voir le déroulé.</p>
+  <div class="actions wide no-print" id="tools" hidden>
+    <button type="button" id="uncheck" class="btn">Tout décocher</button>
+    <button type="button" id="pdf" class="btn">${ICON.download}Déroulé en PDF</button>
+  </div>
+</main>`;
+  const data = {
+    recettes: recipes.map((r) => ({
+      slug: r.slug,
+      titre: r.titre,
+      couleur: CATS[r.cat].color,
+      portions: r.portions,
+      minutee: r.minutee,
+      ingredients: r.groupes.flatMap((g) => g.liste),
+      mise_en_place: r.mise_en_place,
+      etapes: r.minutee ? r.etapes : [],
+    })),
+  };
+  return page({ title: `Cuisiner ensemble — ${SITE}`, name: "ensemble", body, data });
 }
 
 // --- Not-found page (holds no recipe text, so it stays unencrypted) --------------------
@@ -580,8 +647,9 @@ for (const d of CLEAR ? [STAGE] : [DIST, STAGE]) fs.rmSync(d, { recursive: true,
 fs.mkdirSync(STAGE, { recursive: true });
 fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
+fs.writeFileSync(path.join(STAGE, "ensemble.html"), togetherPage());
 for (const r of recipes) {
-  if (["index", "courses", "assets", "photos", "404", "admin"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "courses", "ensemble", "assets", "photos", "404", "admin"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 

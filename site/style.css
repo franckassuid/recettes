@@ -205,6 +205,32 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 .item.done .what b, .item.done .qty { color: var(--mute); text-decoration: line-through; }
 #aisles { display: flex; flex-direction: column; gap: 24px; }
 
+/* --- Cooking several dishes at once --- */
+.top-links { display: inline-flex; gap: 20px; }
+.dishes .later { font-size: 14px; color: var(--mute); margin-top: 4px; }
+.serve-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+input[type="time"] { flex: 0 0 auto; height: 52px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper);
+  font-family: var(--serif); font-weight: 600; font-size: 22px; }
+.serve-row .btn { flex: 1 1 200px; min-height: 52px; }
+.prep-group { margin-top: 6px; }
+.prep-group h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink); }
+.prep-group .all { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 14px; color: var(--mute); }
+.check.done span { color: var(--mute); text-decoration: line-through; }
+#timeline { display: flex; flex-direction: column; gap: 8px; }
+#timeline .hint { font-size: 15px; color: var(--mute); }
+.tl { display: flex; flex-direction: column; border-top: 2px solid var(--ink); margin-top: 6px; }
+.tl-row { display: grid; grid-template-columns: 24px 74px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.tl-row input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--ink); }
+.tl-time { font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.25; white-space: nowrap; }
+.tl-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tl-dish { font: 700 12.5px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--cat); }
+.tl-text { font-size: 17px; }
+.tl-body small { font-size: 14px; color: var(--mute); }
+.tl-body .tl-during { color: var(--ink); font-weight: 600; }
+.tl-row.done .tl-text, .tl-row.done .tl-time { color: var(--mute); text-decoration: line-through; }
+.tl-row.end { cursor: default; border-bottom: 2px solid var(--ink); }
+.tl-row.end .tl-text { font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.25; }
+
 @media (prefers-reduced-motion: no-preference) {
   .btn, .chip, .stepper button { transition: background-color .15s, color .15s; }
 }
@@ -259,6 +285,12 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
   /* shopping list: two columns, one aisle never cut in two */
   #aisles { display: block; columns: 2; column-gap: 22pt; }
   .aisle { break-inside: avoid; margin: 0 0 12pt; }
+  .tl-row { grid-template-columns: 11pt 44pt minmax(0, 1fr); gap: 7pt; padding: 4pt 0; break-inside: avoid; }
+  .tl-time, .tl-row.end .tl-text { font-size: 11pt; }
+  .tl-text { font-size: 9.5pt; }
+  .tl-dish, .tl-body small { font-size: 7.5pt; }
+  .tl-row input { width: 9pt; height: 9pt; margin-top: 2pt; }
+  .prep-group { break-inside: avoid; }
   .aisle-head h2 { font-size: 8pt; }
   .item { min-height: 0; padding: 3pt 0; gap: 7pt; grid-template-columns: 11pt minmax(0, 1fr) auto; }
   .item .what b { font-size: 9.5pt; }
