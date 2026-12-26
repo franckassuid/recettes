@@ -33,6 +33,19 @@ button, input { font: inherit; color: inherit; }
 .page.narrow { max-width: 720px; }
 @media (min-width: 760px) { .page { padding: 40px 56px 72px; gap: 32px; } }
 
+/* --- First paint and opening screen (see FIRST_PAINT in the build) --- */
+/* The page appears in one go, once styled and built, instead of piece by piece */
+body > :not(.splash) { transition: opacity .18s ease-out; }
+/* Once per visit: the fork and the spoon of the logo, a second and a half, over the page
+   that gets ready underneath ("Les amoureux", animations.css) */
+html.splash-on .splash { display: grid; position: fixed; inset: 0; z-index: 100; place-items: center; padding: 24px; background: var(--paper);
+  animation: splash-out .4s ease-in 1.5s forwards; }
+.splash .lk-duo { width: 150px; }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { body > :not(.splash) { transition: none; } html.splash-on .splash { display: none; } }
+/* A small bounce, once (animations.js: pop) */
+.lk-pop-once { animation: lk-pop .52s cubic-bezier(.15, .7, .25, 1.5); }
+
 /* --- Top band --- */
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: -16px;
   font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
@@ -63,7 +76,9 @@ button, input { font: inherit; color: inherit; }
 .kicker.ink { color: var(--ink); }
 .field, .lab { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); font-weight: 600; }
 .deck { font-family: var(--serif); font-size: 21px; line-height: 1.3; color: var(--soft); }
-.empty { font-family: var(--serif); font-size: 22px; color: var(--soft); }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 0; text-align: center; font-family: var(--serif); font-size: 22px; color: var(--soft); }
+.empty .lk-duo, .courses-head > .lk-motion .lk-duo { width: 96px; }
+.courses-head > .lk-motion { align-self: flex-start; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px;
   border: 1px solid var(--ink); background: var(--card); font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .btn:hover { background: var(--blank); }
@@ -92,6 +107,9 @@ button, input { font: inherit; color: inherit; }
 .drawing { display: none; width: 168px; height: 168px; align-items: center; justify-content: center; color: var(--cat);
   background: var(--blank); }
 .drawing img, .thumb img { width: 74%; height: 74%; }
+/* On a recipe page the two lean towards each other three times, then keep still */
+.drawing .lk-duo { width: 124px; }
+.drawing .lk-duo .lk-fork, .drawing .lk-duo .lk-spoon, .drawing .lk-duo .lk-heart { animation-iteration-count: 3; }
 @media (min-width: 760px) { .drawing { display: flex; } }
 
 .meta { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 16px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
@@ -170,6 +188,11 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .cuisine-nav { padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .cuisine-nav .btn { min-height: 60px; font-size: 17px; }
 .cuisine-nav .btn[disabled] { opacity: .35; cursor: default; }
+.cuisine-nav.one { grid-template-columns: minmax(0, 1fr); }
+/* After the last step: "Bon appétit !" */
+.bravo-in { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; }
+.bravo .lk-reveal .lk-mark { width: 150px; }
+.bravo-text { font-family: var(--serif); font-weight: 600; font-size: 36px; opacity: 0; animation: lk-word-in .6s ease .95s forwards; }
 
 /* --- Home --- */
 .home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; }
@@ -280,8 +303,21 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; bord
 .big-extras .info { font-size: 16px; }
 .minuteurs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; flex-direction: column; background: var(--ink); color: #fff;
   padding-bottom: env(safe-area-inset-bottom); }
-.cuisine .minuteurs { position: static; flex: none; padding-bottom: 0; }
-.minuteur { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 6px 8px 6px 20px; border-top: 1px solid rgb(255 255 255 / .22); }
+.minuteurs { animation: bar-in .3s ease-out; }  /* slides up when the first timer starts */
+@keyframes bar-in { from { transform: translateY(100%); } }
+.cuisine .minuteurs { position: static; flex: none; padding-bottom: 0; animation: none; }
+.minuteur { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-top: 1px solid rgb(255 255 255 / .22); }
+/* "Le tour de cuisine" (animations.css): the ring is the time left, the heart beats */
+.minuteur .lk-motion { --lk-orange: #ffb63b; color: #fff6e7; }
+.minuteur .lk-ring-loader { width: 42px; height: 42px; }
+.minuteur .lk-ring-loader .lk-mark { width: 26px; }
+.minuteur .lk-ring circle { stroke-width: 9; }
+.minuteur:not(.sans-duree) .lk-ring { animation: none; transform: rotate(-90deg); }
+.minuteur:not(.sans-duree) .lk-ring-active { transition: stroke-dasharray 1s linear; }
+/* Time is up: the two jump until the timer is closed */
+.minuteur.fini .lk-ring-loader { animation: lk-bob 1.1s ease-in-out infinite; }
+.minuteur.fini .lk-ring-loader .lk-heart { animation-duration: .9s; }
+@media (prefers-reduced-motion: reduce) { .minuteurs { animation: none; } }
 .minuteur:first-child { border-top: 0; }
 .minuteur .nom { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .minuteur .reste { font-family: var(--serif); font-weight: 600; font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }

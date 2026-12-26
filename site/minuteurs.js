@@ -1,10 +1,12 @@
 // Kitchen timers, each with its name. They live in the page (a website cannot create a
 // timer in the phone's Clock app): a bar at the bottom of the screen, on every page of the
 // notebook, kept across pages and reloads. They ring while the notebook is on screen.
+import { ring, pop } from "./animations.js";
+
 const KEY = "minuteurs";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// [{ id, nom, fin (ms since 1970), vu (the cook has been told it ended) }]
+// [{ id, nom, fin (ms since 1970), duree (ms, for the ring) }]
 let timers = [];
 try {
   timers = (JSON.parse(localStorage.getItem(KEY)) || []).filter((t) => t && t.nom && t.fin);
@@ -76,16 +78,36 @@ const title = document.title;
 let ticking = null;
 let lastBeep = 0;
 
+// One row per timer: the ring of the brand around the fork and the spoon ("Le tour de
+// cuisine"), emptying as the time runs, then the name, the time left and the button.
+// Rows are rebuilt only when a timer starts, ends or leaves: redrawing them every second
+// would restart their animation every second.
+let drawn = null;
 function render() {
-  bar.innerHTML = timers
-    .map(
-      (t) => `<div class="minuteur${over(t) ? " fini" : ""}">
+  const now = timers.map((t) => t.id + (over(t) ? "!" : "")).join("|");
+  if (now !== drawn) {
+    drawn = now;
+    bar.innerHTML = timers
+      .map(
+        (t) => `<div class="minuteur${over(t) ? " fini" : ""}${t.duree ? "" : " sans-duree"}" data-id="${esc(t.id)}">
+        ${ring}
         <span class="nom">${esc(t.nom)}</span>
-        <span class="reste" aria-live="${over(t) ? "assertive" : "off"}">${over(t) ? `Terminé à ${clockOf(t.fin)}` : left(t)}</span>
-        <button type="button" data-stop="${esc(t.id)}" aria-label="${over(t) ? "Fermer" : "Arrêter"} le minuteur ${esc(t.nom)}">${over(t) ? "OK" : "Arrêter"}</button>
+        <span class="reste" aria-live="${over(t) ? "assertive" : "off"}"></span>
+        <button type="button" data-stop="${esc(t.id)}" aria-label="${over(t) ? "OK, fermer" : "Arrêter"} le minuteur ${esc(t.nom)}">${over(t) ? "OK" : "Arrêter"}</button>
       </div>`
-    )
-    .join("");
+      )
+      .join("");
+  }
+  for (const t of timers) {
+    const row = bar.querySelector(`[data-id="${CSS.escape(t.id)}"]`);
+    if (!row) continue;
+    const text = over(t) ? `Terminé à ${clockOf(t.fin)}` : left(t);
+    const reste = row.querySelector(".reste");
+    if (reste.textContent !== text) reste.textContent = text;
+    // The arc is what is left: full at the start, gone at the end (path length 100)
+    const part = over(t) ? 100 : t.duree ? Math.max(0, Math.min(100, ((t.fin - Date.now()) / t.duree) * 100)) : null;
+    if (part != null) row.querySelector(".lk-ring-active").style.strokeDasharray = `${part.toFixed(2)} 100`;
+  }
   bar.hidden = !timers.length;
   // Leave room for the bar at the bottom of the page
   if (bar.parentElement === document.body) document.body.style.paddingBottom = timers.length ? `${bar.offsetHeight}px` : "";
@@ -114,7 +136,7 @@ const run = () => {
 
 export function startTimer(nom, minutes) {
   unlockSound();
-  timers.push({ id: `${Date.now()}-${Math.round(Math.random() * 1e6)}`, nom, fin: Date.now() + minutes * 60_000 });
+  timers.push({ id: `${Date.now()}-${Math.round(Math.random() * 1e6)}`, nom, fin: Date.now() + minutes * 60_000, duree: minutes * 60_000 });
   save();
   run();
 }
@@ -135,7 +157,10 @@ export function initTimers() {
   // Any "Minuteur 30 min" button on the page starts a named timer
   document.addEventListener("click", (ev) => {
     const start = ev.target.closest?.("[data-timer]");
-    if (start) return startTimer(start.dataset.name, Number(start.dataset.timer));
+    if (start) {
+      pop(start);
+      return startTimer(start.dataset.name, Number(start.dataset.timer));
+    }
     const stop = ev.target.closest?.("[data-stop]");
     if (!stop) return;
     timers = timers.filter((t) => t.id !== stop.dataset.stop);

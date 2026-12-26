@@ -3,7 +3,7 @@ import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantit
 import { plan, clock, duration } from "./planning.js";
 import { ficheHtml, stepExtras, topNav } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
-import { duo, celebrate } from "./animations.js";
+import { duo, duoSeul, reveal, celebrate, pop } from "./animations.js";
 
 const data = JSON.parse(document.getElementById("data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -140,9 +140,21 @@ function initFiche(data) {
     mountTimers(el); // a modal hides the rest of the page: the running timers come along
   };
 
+  // After the last step: the fork and the spoon appear, then the name ("Bon appétit !",
+  // from the brand's animation kit). It closes by itself; nothing to wait for.
+  const bravo = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return el.close();
+    el.innerHTML = `<div class="cuisine-in bravo"><div class="bravo-in" role="status">${reveal}<p class="bravo-text">Bon appétit !</p></div>
+      <div class="cuisine-nav one"><button type="button" class="btn" data-close>Fermer</button></div></div>`;
+    $("[data-close]", el).focus();
+    mountTimers(el);
+    const shown = el.firstElementChild;
+    setTimeout(() => el.open && el.firstElementChild === shown && el.close(), 3200);
+  };
+
   const go = (delta) => {
     const next = state.idx + delta;
-    if (next >= data.etapes.length) return el.close();
+    if (next >= data.etapes.length) return bravo();
     state.idx = Math.max(0, next);
     renderCuisine();
     $(".pane", el).scrollTop = 0;
@@ -198,7 +210,7 @@ function initFiche(data) {
     save();
   });
   el.addEventListener("keydown", (ev) => {
-    if (state.tab !== "steps") return;
+    if (state.tab !== "steps" || $(".bravo", el)) return;
     if (ev.key === "ArrowRight") go(1);
     else if (ev.key === "ArrowLeft") go(-1);
   });
@@ -209,12 +221,15 @@ function initFiche(data) {
 const fiche = () => initFiche(data);
 
 // The number on "Cuisiner ensemble", in the top band of every page: dishes in my list
+let counted = null;
 const showCount = () => {
   const badge = $("#menu-count");
   if (!badge) return;
   const n = Object.keys(store.get("courses.plats", {})).length;
   badge.textContent = n;
   badge.hidden = !n;
+  if (counted != null && n > counted) pop(badge); // a dish has just joined the list
+  counted = n;
 };
 
 // --- Home -----------------------------------------------------------------------
@@ -528,7 +543,7 @@ function ensemble() {
   </header>
   <section>
     <span class="field">Ma liste${chosen.length ? ` · ${chosen.length} ${several(chosen.length, "plat", "plats")}` : ""}</span>
-    <div id="dishes" class="dishes">${dishesHtml(chosen, plats) || `<p class="later">Aucun plat pour l’instant.</p>`}</div>
+    <div id="dishes" class="dishes">${dishesHtml(chosen, plats) || `<div class="empty">${duoSeul}<p>Aucun plat pour l’instant.</p></div>`}</div>
     ${waiting.length ? `<p class="later">Pas encore minuté, donc hors du mix : ${esc(waiting.join(", "))}.</p>` : ""}
   </section>
   <div class="actions wide"><button type="button" id="mix" class="btn primary"${ready.length ? "" : " disabled"}>Générer mon mix</button></div>
@@ -599,6 +614,12 @@ function ensemble() {
   show();
 }
 
-({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();
-showCount();
-initTimers();
+// The page stays invisible until it is built (see FIRST_PAINT in the build): show it now,
+// even if something above failed
+try {
+  ({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();
+  showCount();
+  initTimers();
+} finally {
+  document.documentElement.classList.add("ready");
+}

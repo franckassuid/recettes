@@ -1,6 +1,7 @@
 // The recipe page as one function. The build calls it for every recipe; the browser calls
 // it for a menu made of several recipes. One template, so both look exactly the same.
 import { qtyText, nameText, portionsText } from "./quantites.js";
+import { duoSeul } from "./animations.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -120,7 +121,7 @@ export function ficheHtml(v) {
       ${v.accroche ? `<p class="deck">${esc(v.accroche)}</p>` : ""}
       ${stamp}
     </div>
-    ${v.photo ? `<img class="photo" src="/photos/${esc(v.photo)}" alt="${esc(v.titre)}">` : `<div class="drawing no-print">${mascot}</div>`}
+    ${v.photo ? `<img class="photo" src="/photos/${esc(v.photo)}" alt="${esc(v.titre)}">` : `<div class="drawing no-print">${duoSeul}</div>`}
   </header>
 
   <section class="meta">

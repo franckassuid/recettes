@@ -169,18 +169,24 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
 ### Animations de la marque
 
 Kit d'animations fourni par Franck (décembre 2026). `site/animations.css` est sa feuille de
-styles, non modifiée ; `site/animations.js` reprend ses dessins. Trois sont utilisées, là où
-elles ont un sens :
+styles, non modifiée ; `site/animations.js` reprend ses dessins (le symbole en ligne, le nom
+dessiné en fichier : `branding/logo-typographique.svg`). Franck aime les voir : en mettre là
+où il se passe quelque chose, sans faire attendre.
 
-- **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : pendant
-  « Générer mon mix ».
-- **Bon appétit !** (le symbole apparaît, puis le nom) : une fois, sur la page de mot de passe.
-- **Un coup de cœur** (le bouton rebondit et lance quatre étincelles) : sur le + de l'accueil,
-  quand un plat rejoint la liste.
+- **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : écran d'ouverture
+  du carnet, une fois par visite (1,5 s, par-dessus la page qui se prépare) ; « Générer mon
+  mix » ; listes vides, page introuvable ; trois fois au chargement d'une fiche sans photo.
+- **Le tour de cuisine** (un anneau autour des deux) : sur chaque minuteur. L'anneau n'y
+  tourne pas, il se vide avec le temps qui reste ; à la fin, les deux sautent jusqu'au « OK ».
+- **Bon appétit !** (le symbole apparaît, puis le nom) : page de mot de passe, et après la
+  dernière étape du mode cuisine (se ferme seul au bout de 3 s).
+- **Un coup de cœur** (rebond et quatre étincelles) : le + de l'accueil. Le même rebond sur
+  le compteur de « ma liste » et sur un bouton de minuteur qu'on lance.
 
-Les trois autres (On mijote, Le tour de cuisine, On prépare…) sont des indicateurs de
-chargement : le carnet n'attend jamais le réseau, elles n'ont pas de place. Ne pas ajouter
-d'attente pour montrer une animation. Toutes s'arrêtent si l'appareil demande moins de mouvement.
+Non utilisées : On mijote et On prépare… (indicateurs d'attente, le carnet n'en a pas).
+Toutes s'arrêtent si l'appareil demande moins de mouvement. Une ligne de minuteur n'est
+redessinée que quand un minuteur démarre, finit ou part : la redessiner chaque seconde
+relancerait son animation.
 
 ## Photos
 
@@ -208,6 +214,25 @@ d'attente pour montrer une animation. Toutes s'arrêtent si l'appareil demande m
 - Dans une valeur entre accolades, mets des guillemets dès qu'elle contient une virgule
   ou « : » (`note: "ou potimarron, ou giraumon"`).
 - Recette tirée d'un livre ou d'un site : réécrire les étapes avec ses propres mots et citer la source.
+
+## Chargement des pages
+
+Chaque page est chiffrée : le navigateur lit d'abord la page de mot de passe, la déchiffre
+(mot de passe retenu), puis la remplace par la vraie page. Pour que ça ne se voie pas :
+
+- Styles et scripts sont servis depuis `/assets/v/<empreinte>/` (l'empreinte de leur contenu,
+  calculée par le build) et gardés pour de bon par le navigateur (`vercel.json`), comme les
+  polices. Une page s'ouvre en une requête. Ne jamais écrire `/assets/style.css` en dur :
+  passer par `A` dans le build, `%A%` dans la page de mot de passe.
+- La page reste invisible (fond crème) tant qu'elle n'est pas stylée et construite, puis
+  apparaît d'un coup : `FIRST_PAINT` dans le build, classe `ready` posée par `app.js`
+  (3 s au plus si un script casse). Plus de page blanche aux liens bleus ni de texte qui
+  change de police.
+- Pendant le déchiffrement : rien pendant une demi-seconde, puis la fourchette et la cuillère
+  si c'est plus long. Sans mot de passe retenu, le formulaire s'affiche tout de suite.
+- Piège : la vraie page remplace l'autre par `document.write`. Fait avant l'évènement `load`,
+  ses scripts ne tournent jamais (essayé, retiré).
+- Vérifier un changement ici en filmant les chargements sur la version chiffrée, réseau lent.
 
 ## Build
 

@@ -6,18 +6,28 @@
 //        --drive writes plain copies to .drive/ (source of the Google Drive copies)
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
 import { ficheHtml, ICON, topNav, mascot } from "../site/fiche.js";
+import { duo, duoSeul, reveal } from "../site/animations.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLEAR = process.argv.includes("--clair");
 const DRIVE = process.argv.includes("--drive");
 const DIST = path.join(ROOT, "dist");
 const STAGE = path.join(ROOT, CLEAR ? "apercu" : ".stage");
+// Styles and scripts are served from a folder named after their content (/assets/v/3fa9c1d2e4/):
+// the browser keeps them for good and never asks for them again, a change gives them a new
+// address. Pages then open in one request instead of eight (see vercel.json for the headers).
+const SITE_DIR = path.join(ROOT, "site");
+const CODE = fs.readdirSync(SITE_DIR).filter((f) => /\.(css|js)$/.test(f)).sort();
+const VERSION = crypto.createHash("sha1").update(CODE.map((f) => f + "\0" + fs.readFileSync(path.join(SITE_DIR, f), "utf8")).join("\0")).digest("hex").slice(0, 10);
+const A = `/assets/v/${VERSION}`;
 const SITE = "Laulau Kikikuisine"; // the brand (logo and colours: site/branding/, from the brand kit)
 const SUBTITLE = "Carnet de recettes";
 const URL_SITE = "https://recettes.franckassuid.fr";
@@ -192,6 +202,18 @@ const FAVICON = `<link rel="icon" href="/assets/branding/favicon.ico" sizes="any
 <link rel="icon" type="image/svg+xml" href="/assets/branding/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">`;
 
+// What the browser needs before the first paint, written in the page itself:
+// - the cream background, and the content kept invisible until styles and scripts are in
+//   place ("ready"), so that nothing shows unstyled or half-built; 3 s at most, in case a
+//   script fails;
+// - the opening screen of the notebook, once per visit (a new tab, the app reopened).
+const FIRST_PAINT = `<script>(function(d){try{if(!sessionStorage.getItem("ouvert")){sessionStorage.setItem("ouvert","1");d.classList.add("splash-on")}}catch(e){}setTimeout(function(){d.classList.add("ready")},3000)})(document.documentElement)</script>
+<style>html{background:#fff6e7}.splash{display:none}html:not(.ready) body>:not(.splash){opacity:0}</style>
+<noscript><style>html:not(.ready) body>:not(.splash){opacity:1}</style></noscript>`;
+const FONTS = `<link rel="preload" href="/assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>`;
+const READY = `document.documentElement.classList.add("ready")`;
+
 const page = ({ title, name, style = "", body, data }) => `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -202,14 +224,17 @@ const page = ({ title, name, style = "", body, data }) => `<!DOCTYPE html>
 <title>${esc(title)}</title>
 ${FAVICON}
 <link rel="manifest" href="/assets/manifest.webmanifest">
-<link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/animations.css">
+${FIRST_PAINT}
+${FONTS}
+<link rel="stylesheet" href="${A}/fonts.css">
+<link rel="stylesheet" href="${A}/style.css">
+<link rel="stylesheet" href="${A}/animations.css">
 </head>
 <body data-page="${name}"${style ? ` style="${style}"` : ""}>
+<div class="splash no-print" aria-hidden="true">${duo}</div>
 ${body}
 ${data ? `<script type="application/json" id="data">${json(data)}</script>
-<script type="module" src="/assets/app.js"></script>` : ""}
+<script type="module" src="${A}/app.js"></script>` : `<script type="module">${READY}</script>`}
 </body>
 </html>
 `;
@@ -327,7 +352,7 @@ function homePage() {
     </div>
   </div>
   ${sections}
-  <p class="empty" id="empty" hidden>Aucune recette ne correspond à ces filtres.</p>
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Aucune recette ne correspond à ces filtres.</p></div>
 </main>`;
   return page({ title: `${SITE} — ${SUBTITLE}`, name: "accueil", body, data: {} });
 }
@@ -349,7 +374,7 @@ function shoppingPage() {
     <div id="dishes" class="dishes"></div>
   </section>
   <div id="aisles"></div>
-  <p class="empty" id="empty" hidden>Ajoute un plat pour remplir la liste.</p>
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Ajoute un plat pour remplir la liste.</p></div>
   <div class="actions wide no-print">
     <button type="button" id="uncheck" class="btn">Tout décocher</button>
     <button type="button" id="pdf" class="btn">${ICON.download}Liste en PDF</button>
@@ -403,6 +428,7 @@ const notFoundPage = () =>
   ${topNav()}
   <div class="rule ink"></div>
   <header class="courses-head">
+    ${duoSeul}
     <p class="kicker ink">Erreur 404</p>
     <h1>Page introuvable</h1>
     <p class="deck">Cette recette n’existe pas, ou son adresse a changé.</p>
@@ -578,7 +604,9 @@ for (const r of recipes) {
 // Styles, scripts and photos are copied as they are (they hold no recipe text).
 // The 404 and admin pages are written in clear: neither holds any recipe.
 const copyAssets = (out) => {
-  fs.cpSync(path.join(ROOT, "site"), path.join(out, "assets"), { recursive: true });
+  fs.cpSync(SITE_DIR, path.join(out, "assets"), { recursive: true, filter: (f) => !(path.dirname(f) === SITE_DIR && CODE.includes(path.basename(f))) });
+  fs.mkdirSync(path.join(out, "assets", "v", VERSION), { recursive: true });
+  for (const f of CODE) fs.copyFileSync(path.join(SITE_DIR, f), path.join(out, "assets", "v", VERSION, f));
   fs.cpSync(path.join(ROOT, "photos"), path.join(out, "photos"), { recursive: true, filter: (f) => !f.endsWith(".gitkeep") });
   // Sveltia CMS comes from node_modules (exact version in package.json), never from a CDN
   const cms = path.join(ROOT, "node_modules", "@sveltia", "cms", "dist");
@@ -595,11 +623,25 @@ if (CLEAR) {
 }
 
 // --- Encryption -----------------------------------------------------------------
+// The password page gets the address of the styles, the drawings of the brand, and a list of
+// what the page behind it will need: fetched while the page is being opened.
+const preload = [
+  FONTS,
+  `<link rel="preload" href="${A}/style.css" as="style">`,
+  ...CODE.filter((f) => f.endsWith(".js")).map((f) => `<link rel="modulepreload" href="${A}/${f}">`),
+  `<link rel="preload" href="/assets/branding/logo-horizontal.svg" as="image">`,
+  `<link rel="preload" href="/assets/branding/logo-typographique.svg" as="image">`,
+].join("\n");
+const TEMPLATE = path.join(os.tmpdir(), `recettes-mot-de-passe-${process.pid}.html`);
+fs.writeFileSync(
+  TEMPLATE,
+  fs.readFileSync(path.join(ROOT, "scripts", "password_template.html"), "utf8").replaceAll("%A%", A).replace("<!--LK:preload-->", preload).replace("<!--LK:duo-->", duo).replace("<!--LK:reveal-->", reveal)
+);
 const res = spawnSync(
   path.join(ROOT, "node_modules", ".bin", "staticrypt"),
   [
     ".stage", "-r", "-d", "dist", "-c", ".staticrypt.json",
-    "-t", "scripts/password_template.html",
+    "-t", TEMPLATE,
     "--short",
     "--remember", "90",
     "--template-title", SITE,
@@ -613,6 +655,7 @@ const res = spawnSync(
   ],
   { cwd: ROOT, stdio: "inherit" }
 );
+fs.rmSync(TEMPLATE, { force: true });
 if (res.status !== 0) {
   console.error("✖ Échec du chiffrement : build annulé.");
   process.exit(1);
