@@ -24,11 +24,21 @@ mise_en_place:
   - "Eau : en tiédir 200 g."
 
 etapes:
-  - Faire légèrement brunir la semoule.
-  - La transvaser dans un saladier et y ajouter la cannelle, les citrons, le sucre et le sel.
-  - Ajouter le beurre fondu petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
-  - Ajouter l’eau petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
-  - Former des boules, sans que la semoule soit trop friable, puis des rectangles. Les couper et les faire frire.
+  - texte: Faire légèrement brunir la semoule.
+    actif: 10
+    estime: true
+  - texte: La transvaser dans un saladier et y ajouter la cannelle, les citrons, le sucre et le sel.
+    actif: 5
+    estime: true
+  - texte: Ajouter le beurre fondu petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
+    actif: 5
+    estime: true
+  - texte: Ajouter l’eau petit à petit tout en mélangeant. Vérifier la texture et en rajouter si besoin.
+    actif: 5
+    estime: true
+  - texte: Former des boules, sans que la semoule soit trop friable, puis des rectangles. Les couper et les faire frire.
+    actif: 45
+    estime: true
 
 notes:
   - Ne pas hésiter à réhydrater la semoule au fur et à mesure, pour éviter qu’elle sèche et se détache à la friture.

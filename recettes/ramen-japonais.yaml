@@ -50,37 +50,98 @@ mise_en_place:
 
 etapes:
   - section: Le bouillon
-  - Mettre la carcasse et les légumes dans une grande marmite, puis recouvrir d’eau froide.
-  - Porter à ébullition et cuire à feu vif, à couvert, environ 15 min.
-  - Retirer l’écume, mélanger, puis réduire à feu doux.
-  - Laisser mijoter au moins 6 h. Écumer et mélanger régulièrement pendant toute la cuisson.
-  - Filtrer le bouillon.
+    parallele: true
+  - texte: Mettre la carcasse et les légumes dans une grande marmite, puis recouvrir d’eau froide.
+    actif: 10
+    estime: true
+  - texte: Porter à ébullition et cuire à feu vif, à couvert, environ 15 min.
+    actif: 10
+    attente: 15
+    estime: true
+    minuteur: Bouillon · feu vif
+  - texte: Retirer l’écume, mélanger, puis réduire à feu doux.
+    actif: 5
+    estime: true
+  - texte: Laisser mijoter au moins 6 h. Écumer et mélanger régulièrement pendant toute la cuisson.
+    actif: 0
+    attente: 360
+    minuteur: Bouillon à mijoter
+  - texte: Filtrer le bouillon.
+    actif: 10
+    estime: true
   - section: Les œufs tamago marinés
-  - Percer délicatement la coquille des œufs crus à leur base.
-  - "Plonger les œufs dans l’eau bouillante. Les notes indiquent 3 min pour un jaune mi-cuit et 5 min pour un jaune cuit."
-  - Refroidir aussitôt dans l’eau froide, puis écaler.
-  - Mélanger la sauce soja, le saké (facultatif), l’ail et le gingembre.
-  - Faire de petits trous dans les œufs cuits, les immerger dans la marinade et laisser reposer 12 h au réfrigérateur, en les retournant de temps en temps.
-  - "Récupérer la marinade après les 12 h : elle assaisonne le bouillon. La porter à ébullition avant de la réutiliser."
+    parallele: true
+  - texte: Percer délicatement la coquille des œufs crus à leur base.
+    actif: 5
+    estime: true
+  - texte: "Plonger les œufs dans l’eau bouillante. Les notes indiquent 3 min pour un jaune mi-cuit et 5 min pour un jaune cuit."
+    actif: 5
+    minuteur: Œufs à l'eau bouillante
+  - texte: Refroidir aussitôt dans l’eau froide, puis écaler.
+    actif: 10
+    estime: true
+  - texte: Mélanger la sauce soja, le saké (facultatif), l’ail et le gingembre.
+    actif: 5
+    estime: true
+  - texte: Faire de petits trous dans les œufs cuits, les immerger dans la marinade et laisser reposer 12 h au réfrigérateur, en les retournant de temps en temps.
+    actif: 5
+    attente: 720
+    minuteur: Œufs en marinade
+  - texte: "Récupérer la marinade après les 12 h : elle assaisonne le bouillon. La porter à ébullition avant de la réutiliser."
+    actif: 5
+    estime: true
   - section: Le bouillon assaisonné au miso
-  - Transvaser 1 litre de bouillon dans une autre casserole.
-  - Ajouter les deux misos et de la sauce soja, puis mélanger.
-  - Porter séparément à ébullition la marinade des œufs avant de l’incorporer au bouillon.
-  - "Goûter et ajuster : l’assaisonnement doit être assez prononcé."
+  - texte: Transvaser 1 litre de bouillon dans une autre casserole.
+    actif: 2
+    estime: true
+  - texte: Ajouter les deux misos et de la sauce soja, puis mélanger.
+    actif: 3
+    estime: true
+  - texte: Porter séparément à ébullition la marinade des œufs avant de l’incorporer au bouillon.
+    actif: 5
+    estime: true
+  - texte: "Goûter et ajuster : l’assaisonnement doit être assez prononcé."
+    actif: 3
+    estime: true
   - section: Les nouilles
-  - Cuire les nouilles dans l’eau bouillante 7 à 9 min, ou selon les indications du paquet.
-  - Refroidir immédiatement dans l’eau froide pour stopper la cuisson, puis réserver.
+    parallele: true
+  - texte: Cuire les nouilles dans l’eau bouillante 7 à 9 min, ou selon les indications du paquet.
+    actif: 2
+    attente: 9
+    minuteur: Nouilles
+  - texte: Refroidir immédiatement dans l’eau froide pour stopper la cuisson, puis réserver.
+    actif: 3
+    estime: true
   - section: Le yasai itame
-  - Émincer le chou et le poivron, râper les carottes.
-  - Faire cuire le poulet dans l’huile de sésame.
-  - Ajouter successivement les carottes râpées, le poivron, puis le chou.
-  - Faire sauter les légumes jusqu’à la cuisson souhaitée.
+    parallele: true
+  - texte: Émincer le chou et le poivron, râper les carottes.
+    actif: 15
+    estime: true
+  - texte: Faire cuire le poulet dans l’huile de sésame.
+    actif: 10
+    estime: true
+  - texte: Ajouter successivement les carottes râpées, le poivron, puis le chou.
+    actif: 5
+    estime: true
+  - texte: Faire sauter les légumes jusqu’à la cuisson souhaitée.
+    actif: 8
+    estime: true
   - section: Le montage
-  - Faire chauffer le bouillon assaisonné et y plonger les nouilles pour les réchauffer.
-  - Répartir les nouilles dans les bols.
-  - Ajouter le poulet et les légumes sautés.
-  - Verser le bouillon bien chaud.
-  - Terminer avec les œufs tamago coupés en deux. Servir aussitôt.
+  - texte: Faire chauffer le bouillon assaisonné et y plonger les nouilles pour les réchauffer.
+    actif: 5
+    estime: true
+  - texte: Répartir les nouilles dans les bols.
+    actif: 3
+    estime: true
+  - texte: Ajouter le poulet et les légumes sautés.
+    actif: 2
+    estime: true
+  - texte: Verser le bouillon bien chaud.
+    actif: 2
+    estime: true
+  - texte: Terminer avec les œufs tamago coupés en deux. Servir aussitôt.
+    actif: 3
+    estime: true
 
 notes:
   - "Œufs : les notes donnent les quantités pour 4 œufs. Elles sont ici multipliées par 2,5 pour 10 œufs, comme la fiche l’indique."

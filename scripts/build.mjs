@@ -103,21 +103,30 @@ function loadRecipe(file) {
 
   // Steps: a text, or { texte, actif, attente, estime, pendant } when the step is timed
   // (minutes: busy, then cooking alone), with optional { section: "…" } headings in between
+  // A section marked `parallele: true` is prepared beside the parallel sections next to
+  // it (the broth simmers while the eggs marinate); any other section comes after
+  // everything written before it. `etage` and `fil` tell the planner which is which.
   let section = "";
+  let etage = 0;
+  let fil = 0;
+  let beside = false;
   const etapes = [];
   for (const e of list(d.etapes)) {
     if (e && typeof e === "object") {
       if ("section" in e) {
-        if (Object.keys(e).length > 1) fail("un intertitre s'écrit seul : { section: Titre }");
+        if (Object.keys(e).some((k) => !["section", "parallele"].includes(k))) fail("un intertitre s'écrit { section: Titre } ou { section: Titre, parallele: true }");
         section = e.section || "";
+        if (!(e.parallele && beside)) etage++;
+        fil++;
+        beside = !!e.parallele;
         continue;
       }
       checkKeys(e, "etape", "étape");
       if (!e.texte) fail("une étape minutée a besoin de son texte (texte avec « : » ? mets-le entre guillemets)");
       for (const k of ["actif", "attente"]) if (e[k] != null && (!Number.isInteger(e[k]) || e[k] < 0)) fail(`${k} se compte en minutes entières (étape « ${String(e.texte).slice(0, 30)}… »)`);
-      if (e.pendant && (!etapes.length || e.attente)) fail("pendant: true se met sur une étape faite pendant l'attente de la précédente, sans attente à elle");
-      etapes.push({ section, texte: String(e.texte), actif: e.actif, attente: e.attente || 0, estime: !!e.estime, pendant: !!e.pendant, minuteur: e.minuteur ? String(e.minuteur) : undefined });
-    } else if (e != null && String(e).trim()) etapes.push({ section, texte: String(e) });
+      if (e.pendant && (!etapes.length || etapes.at(-1).fil !== fil || e.attente)) fail("pendant: true se met sur une étape faite pendant l'attente de la précédente, sans attente à elle");
+      etapes.push({ section, etage, fil, texte: String(e.texte), actif: e.actif, attente: e.attente || 0, estime: !!e.estime, pendant: !!e.pendant, minuteur: e.minuteur ? String(e.minuteur) : undefined });
+    } else if (e != null && String(e).trim()) etapes.push({ section, etage, fil, texte: String(e) });
   }
   // All the steps are timed, or none: half a timeline would be a wrong one
   const minutee = etapes.every((e) => e.actif != null);
@@ -255,13 +264,16 @@ function homePage() {
     const search = [r.titre, r.accroche, cat.label, r.origine, r.signature, r.de_qui, ...r.regime, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
     const meta = [portionsText(r.portions, r.portions.nombre), mainTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
     return `
-      <a class="row" href="/${r.slug}" data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}">
+      <div class="row" data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}">
+        <a class="row-link" href="/${r.slug}">
         ${r.photo ? `<img class="thumb" src="/photos/${esc(r.photo)}" alt="">` : `<span class="thumb">${drawing(cat, 44)}</span>`}
         <span class="row-text">
           <span class="row-head"><span class="row-title">${esc(r.titre)}</span><span class="leader" aria-hidden="true"></span><span class="row-meta">${esc(meta)}</span></span>
           <span class="row-sub"><span>${esc(r.accroche)}</span>${r.origine ? `<span class="mini-stamp">${esc(r.origine)}</span>` : ""}</span>
         </span>
-      </a>`;
+        </a>
+        <button type="button" class="row-add" data-add="${r.slug}" data-n="${r.portions.nombre}" aria-pressed="false" aria-label="Ajouter ${esc(r.titre)} à ma liste" title="Ajouter à ma liste"></button>
+      </div>`;
   };
 
   const sections = used
@@ -279,7 +291,7 @@ function homePage() {
   <nav class="top">
     <span>Carnet<span class="long"> de recettes · ${SUBTITLE}</span></span>
     <span class="top-links">
-      <a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span></a>
+      <a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span><span class="badge" id="menu-count" hidden></span></a>
       <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
     </span>
   </nav>
@@ -394,6 +406,27 @@ const notFoundPage = () =>
     <p class="deck">Cette recette n’existe pas, ou son adresse a changé.</p>
   </header>
   <div class="actions"><a class="btn primary" href="/">Toutes les recettes</a></div>
+</main>`,
+  });
+
+// --- Test page (temporary): can a web page create a timer in the Android Clock app? ------
+// One link that asks Android for a named one-minute timer. Holds no recipe: written in clear.
+const TIMER_INTENT = "intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=60;S.android.intent.extra.alarm.MESSAGE=Test%20carnet;end";
+const timerTestPage = () =>
+  page({
+    title: `Test du minuteur Android — ${SITE}`,
+    name: "test",
+    body: `
+<main class="page narrow">
+  <nav class="top"><a href="/">← Toutes les recettes</a></nav>
+  <div class="rule ink"></div>
+  <header class="courses-head">
+    <p class="kicker ink">Test</p>
+    <h1>Minuteur Android</h1>
+    <p class="deck">À ouvrir sur le téléphone. Ce bouton demande à Android de créer un minuteur d’une minute nommé « Test carnet ».</p>
+  </header>
+  <div class="actions wide"><a class="btn primary" href="${TIMER_INTENT}">Créer le minuteur dans l’Horloge</a></div>
+  <p class="plain">Si l’app Horloge s’ouvre avec ce minuteur, dis-le à Claude : tous les minuteurs du carnet pourront y aller. S’il ne se passe rien, le téléphone refuse, et les minuteurs restent dans la page.</p>
 </main>`,
   });
 
@@ -536,7 +569,7 @@ fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
 fs.writeFileSync(path.join(STAGE, "ensemble.html"), togetherPage());
 for (const r of recipes) {
-  if (["index", "courses", "ensemble", "assets", "photos", "404", "admin"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "courses", "ensemble", "assets", "photos", "404", "admin", "test-minuteur"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 
@@ -550,6 +583,7 @@ const copyAssets = (out) => {
   fs.cpSync(cms, path.join(out, "assets", "admin"), { recursive: true, filter: (f) => !/\.(map|mjs)$/.test(f) });
   fs.writeFileSync(path.join(out, "404.html"), notFoundPage());
   fs.writeFileSync(path.join(out, "admin.html"), adminPage());
+  fs.writeFileSync(path.join(out, "test-minuteur.html"), timerTestPage());
 };
 
 if (CLEAR) {

@@ -19,14 +19,34 @@ ingredients:
   - { q: 200, u: g, nom: mélange noisettes et amandes, rayon: epicerie }
 
 etapes:
-  - Faire fondre le chocolat, le beurre et le sucre.
-  - En attendant, séparer les blancs des jaunes.
-  - Dans le chocolat fondu, ajouter le mélange noisettes et amandes.
-  - Ajouter les jaunes dans le chocolat tiède.
-  - Monter les blancs en neige.
-  - Attendre que le chocolat soit bien froid pour y intégrer les blancs en neige.
-  - Conserver au frigo au moins 2 h.
-  - Décorer de chocolat râpé avant de servir (facultatif).
+  - texte: Faire fondre le chocolat, le beurre et le sucre.
+    actif: 10
+    estime: true
+  - texte: En attendant, séparer les blancs des jaunes.
+    actif: 5
+    estime: true
+  - texte: Dans le chocolat fondu, ajouter le mélange noisettes et amandes.
+    actif: 2
+    estime: true
+  - texte: Ajouter les jaunes dans le chocolat tiède.
+    actif: 3
+    attente: 20
+    estime: true
+    minuteur: Chocolat à refroidir
+  - texte: Monter les blancs en neige.
+    actif: 10
+    estime: true
+    pendant: true
+  - texte: Attendre que le chocolat soit bien froid pour y intégrer les blancs en neige.
+    actif: 10
+    estime: true
+  - texte: Conserver au frigo au moins 2 h.
+    actif: 2
+    attente: 120
+    minuteur: Mousse au frigo
+  - texte: Décorer de chocolat râpé avant de servir (facultatif).
+    actif: 3
+    estime: true
 
 notes:
   - "Pour faire fondre le chocolat, la note d’origine propose le micro-ondes, avec un point d’interrogation."

@@ -168,8 +168,14 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 .cat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--cat); }
 .cat-head h2 { font: 700 14px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--cat); }
 .cat-head span { font-size: 14px; color: var(--mute); }
-.row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-.row:hover .row-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row-link { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; text-decoration: none; }
+.row-add { flex: none; width: 44px; height: 44px; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 24px; line-height: 1; cursor: pointer; }
+.row-add::before { content: "+"; }
+.row-add[aria-pressed="true"] { background: var(--ink); color: #fff; font-size: 18px; }
+.row-add[aria-pressed="true"]::before { content: "✓"; }
+.badge { min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; letter-spacing: 0; display: inline-flex; align-items: center; justify-content: center; }
+.row-link:hover .row-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .thumb { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; object-fit: cover;
   color: var(--cat); background: color-mix(in srgb, var(--cat) 10%, #fff); }
 .row-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -179,7 +185,7 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 .row-meta { font-size: 14.5px; font-weight: 600; }
 .row-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 15.5px; color: var(--soft); }
 .mini-stamp { border: 1.5px solid var(--cat); border-radius: 4px; padding: 3px 9px; color: var(--cat); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
-@media (min-width: 760px) { .row { grid-template-columns: 76px minmax(0, 1fr); gap: 20px; } .thumb { width: 76px; height: 76px; } }
+@media (min-width: 760px) { .row-link { grid-template-columns: 76px minmax(0, 1fr); gap: 20px; } .thumb { width: 76px; height: 76px; } }
 @media (max-width: 759px) { .leader { display: none; } .row-meta { flex: 1 1 100%; } }
 
 /* --- Shopping list --- */
@@ -208,9 +214,26 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 /* --- A menu of several dishes: the recipe page, plus the picker and the time of the meal --- */
 .top-links { display: inline-flex; gap: 20px; }
 .dishes .later { font-size: 14px; color: var(--mute); margin-top: 4px; }
-.menu-pick summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
-.menu-pick summary::after { content: "＋"; margin-left: 8px; }
-.menu-pick[open] summary::after { content: "－"; }
+.back a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); text-decoration: none; }
+.back a:hover { color: var(--ink); }
+.btn[disabled] { opacity: .35; cursor: default; }
+
+/* "Générer mon mix": three seconds of a pot drawing itself, with steam */
+.mix { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; animation: mix-in .25s ease-out; }
+.mix-pot { width: 150px; height: 150px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.mix-pot .pot { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mix-draw 1.4s ease-in-out forwards, mix-wobble .5s ease-in-out 1.4s infinite alternate; transform-origin: 24px 30px; }
+.mix-pot .steam { stroke: #a63a1e; opacity: 0; animation: mix-steam 1.2s ease-out 1.2s infinite; }
+.mix-pot .steam:nth-child(2) { animation-delay: 1.5s; }
+.mix-pot .steam:nth-child(3) { animation-delay: 1.8s; }
+.mix-text { font-family: var(--serif); font-size: 24px; text-align: center; min-height: 1.4em; }
+.mix-bar { width: min(260px, 70vw); height: 4px; background: var(--line); }
+.mix-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; animation: mix-fill 3s linear forwards; }
+@keyframes mix-in { from { opacity: 0; } }
+@keyframes mix-draw { to { stroke-dashoffset: 0; } }
+@keyframes mix-wobble { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes mix-steam { 0% { opacity: 0; transform: translateY(5px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+@keyframes mix-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .mix, .mix-pot .pot, .mix-pot .steam, .mix-bar i { animation: none; } .mix-pot .pot { stroke-dashoffset: 0; } .mix-pot .steam { opacity: 1; } .mix-bar i { transform: none; } }
 input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); font-family: var(--serif); font-size: 21px; }
 .tags a { border: 1px solid var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; text-decoration: none; }
 .tags a:hover { background: var(--blank); }

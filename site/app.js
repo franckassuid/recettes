@@ -46,6 +46,7 @@ function initFiche(data) {
 
   const renderPortions = () => {
     const factor = n / base;
+    if (!$("#portions")) return; // a menu: portions are set per dish, before the mix
     $("#portions").textContent = portionsText(data.portions, n);
     for (const li of $$("[data-ing]")) {
       const [g, i] = li.dataset.ing.split(".").map(Number);
@@ -55,8 +56,8 @@ function initFiche(data) {
     }
     $("#scale-note").hidden = n === base;
   };
-  $("#moins").addEventListener("click", () => { n = Math.max(step, n - step); renderPortions(); });
-  $("#plus").addEventListener("click", () => { n += step; renderPortions(); });
+  $("#moins")?.addEventListener("click", () => { n = Math.max(step, n - step); renderPortions(); });
+  $("#plus")?.addEventListener("click", () => { n += step; renderPortions(); });
 
   // The browser's print dialog saves the page as an A4 PDF
   $("#pdf").addEventListener("click", () => window.print());
@@ -208,6 +209,27 @@ const fiche = () => initFiche(data);
 
 // --- Home -----------------------------------------------------------------------
 function accueil() {
+  // "My list": the dishes picked for the shopping list and for cooking together
+  const plats = store.get("courses.plats", {});
+  const showList = () => {
+    const n = Object.keys(plats).length;
+    $("#menu-count").textContent = n;
+    $("#menu-count").hidden = !n;
+    for (const b of $$(".row-add")) {
+      const on = plats[b.dataset.add] != null;
+      b.setAttribute("aria-pressed", on);
+      b.title = on ? "Retirer de ma liste" : "Ajouter à ma liste";
+    }
+  };
+  for (const b of $$(".row-add"))
+    b.addEventListener("click", () => {
+      if (plats[b.dataset.add] != null) delete plats[b.dataset.add];
+      else plats[b.dataset.add] = Number(b.dataset.n);
+      store.set("courses.plats", plats);
+      showList();
+    });
+  showList();
+
   const rows = $$(".row").map((el) => ({ el, cat: el.dataset.cat, search: norm(el.dataset.search), facets: JSON.parse(el.dataset.facets) }));
   const active = {}; // group label -> Set of picked values
   let cat = "";
@@ -363,21 +385,22 @@ function courses() {
 }
 
 // --- Cooking several dishes at once ---------------------------------------------------
-// The chosen dishes become one recipe page: ficheHtml() draws it, initFiche() runs it.
+// /ensemble is "my list": the dishes, the portions of each, a button. The button turns
+// them into one recipe page (ficheHtml() draws it, initFiche() runs it) at its own
+// address, /ensemble#pkaila+salade-de-poivrons, which opens that menu directly.
 function ensemble() {
   const root = $("#fiche");
   const bySlug = Object.fromEntries(data.recettes.map((r) => [r.slug, r]));
   const timed = data.recettes.filter((r) => r.minutee);
   let plats = loadDishes(bySlug);
-  // A menu has its own address: /ensemble#pkaila+salade-de-poivrons opens that menu
-  const asked = decodeURIComponent(location.hash.slice(1)).split("+").filter((slug) => bySlug[slug]?.minutee);
-  if (asked.length) {
-    plats = Object.fromEntries(asked.map((slug) => [slug, plats[slug] ?? bySlug[slug].portions.nombre]));
+  const asked = () => decodeURIComponent(location.hash.slice(1)).split("+").filter((slug) => bySlug[slug]?.minutee);
+  // An address that names dishes sets the list to those dishes
+  if (asked().length) {
+    plats = Object.fromEntries(asked().map((slug) => [slug, plats[slug] ?? bySlug[slug].portions.nombre]));
     store.set("courses.plats", plats);
   }
   const saved = store.get("ensemble.heure", "");
   let heure = /^\d\d:\d\d$/.test(saved) ? saved : "20:00";
-  let pickerOpen = null; // null: open only while fewer than two dishes are chosen
 
   const singular = (key) => key.replace(/[sx]$/, "");
   const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -385,9 +408,10 @@ function ensemble() {
   const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const several = (n, one, many) => (n > 1 ? many : one);
 
-  const picker = (dishes) => {
-    const later = data.recettes.filter((r) => !r.minutee).map((r) => r.titre);
-    return `<div id="dishes" class="dishes">${dishesHtml(timed, plats)}${later.length ? `<p class="later">Pas encore minutées : ${esc(later.join(", "))}.</p>` : ""}</div>`;
+  // Minutes before the meal -> "19 h 08", or "la veille, 7 h 10" for a long marinade
+  const when = (at, t) => {
+    const day = Math.floor((at + t) / 1440);
+    return `${day === -1 ? "la veille, " : day < -1 ? `${-day} jours avant, ` : ""}${clock(at + t)}`;
   };
 
   // "Ail : éplucher 9 gousses" from every dish, sorted by ingredient: what several dishes
@@ -420,7 +444,7 @@ function ensemble() {
     const p = plan(dishes.map((r) => ({ id: r.slug, steps: r.etapes })));
     const many = dishes.length > 1;
     const first = dishes[0];
-    const same = dishes.every((r) => r.portions.unite === first.portions.unite && plats[r.slug] === plats[first.slug]);
+    const each = [...new Set(dishes.map((r) => portionsText(r.portions, plats[r.slug])))];
     const origines = [...new Set(dishes.map((r) => r.origine))];
     const etapes = p.tasks.map((t) => {
       const r = bySlug[t.dish];
@@ -429,15 +453,16 @@ function ensemble() {
       const wait = t.waitEnd - t.end;
       const info = [];
       if (busy) info.push(duration(busy));
-      if (e.attente && wait) info.push(`puis ${duration(wait)} sans toi, jusqu’à ${clock(at + t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
-      else if (wait && !e.pendant) info.push(`la suite à ${clock(at + t.waitEnd)}`);
+      if (e.attente && wait) info.push(`puis ${duration(wait)} sans toi, jusqu’à ${when(at, t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
+      else if (wait && !e.pendant) info.push(`la suite à ${when(at, t.waitEnd)}`);
       if (e.estime) info.push("durée estimée");
       if (t.during.length) info.push(`pendant que ${t.during.map((slug) => `« ${bySlug[slug].titre} »`).join(" et ")} ${several(t.during.length, "cuit ou repose", "cuisent ou reposent")}`);
-      return { section: `${clock(at + t.start)} · ${r.titre}`, texte: e.texte, info: info.join(" · "), attente: e.attente, minuteur: e.minuteur || `${r.titre} · étape ${t.index + 1}` };
+      return { section: capital(`${when(at, t.start)} · ${many ? r.titre : e.section || r.titre}${many && e.section ? " · " + e.section : ""}`), texte: e.texte, info: info.join(" · "), attente: e.attente, minuteur: e.minuteur || `${r.titre} · étape ${t.index + 1}` };
     });
     etapes.push({ section: clock(at), texte: "À table." });
     const notes = dishes.flatMap((r) => r.notes.map((n) => (many ? `${r.titre} — ${n}` : n)));
     if (dishes.some((r) => r.etapes.some((e) => e.estime))) notes.push("« Durée estimée » : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.");
+    if (dishes.some((r) => plats[r.slug] !== r.portions.nombre)) notes.push("Les ingrédients suivent les portions choisies pour chaque plat ; les quantités citées dans les étapes et dans « Avant de commencer » restent celles des fiches de base.");
     if (p.tasks.some((t) => t.extra >= 5)) notes.push("Quand deux plats demandent un geste au même moment, une attente est allongée de quelques minutes : c’est indiqué à l’étape concernée.");
     return {
       slug: "menu:" + dishes.map((r) => r.slug).join("+"),
@@ -446,14 +471,15 @@ function ensemble() {
       icone: data.icone,
       kicker: many ? `Menu · ${dishes.length} plats` : "Déroulé minuté",
       titre: dishes.map((r) => r.titre).join(" + "),
-      accroche: `Début à ${clock(at + p.start)}, à table à ${clock(at)}.`,
+      accroche: `Début ${p.start + at < 0 ? "" : "à "}${when(at, p.start)}, à table à ${clock(at)}.`,
       origine: origines.length === 1 && origines[0] ? origines[0] : "Cuisiner ensemble",
       signature: several(dishes.length, "1 recette du carnet", `${dishes.length} recettes du carnet`),
-      portions: same ? { ...first.portions, nombre: plats[first.slug] } : { nombre: 1, unite: "fois le menu" },
+      portions: { nombre: 1, unite: "menu" }, // not scaled here: each dish is already at its portions
+      portionsTexte: each.join(" · "),
       heure,
-      meta: [["Début", clock(at + p.start)], ["Du début au service", duration(-p.start)]],
+      meta: [["Début", capital(when(at, p.start))], ["Du début au service", duration(-p.start)]],
       tags: dishes.map((r) => ({ texte: r.titre, href: "/" + r.slug })),
-      avant: `<details class="menu-pick no-print"${pickerOpen ?? !many ? " open" : ""}><summary>Plats au menu : ${dishes.length} ${several(dishes.length, "choisi", "choisis")}, changer</summary>${picker(dishes)}</details>`,
+      avant: `<p class="back no-print"><a href="/ensemble">← Modifier mon mix</a></p>`,
       // every dish keeps its own ingredient list, at the portions chosen for it
       groupes: dishes.flatMap((r) => {
         const f = plats[r.slug] / r.portions.nombre;
@@ -472,50 +498,94 @@ function ensemble() {
     };
   };
 
-  const render = () => {
-    const dishes = timed.filter((r) => plats[r.slug] != null);
-    history.replaceState(null, "", dishes.length ? "#" + dishes.map((r) => r.slug).join("+") : location.pathname);
-    let v = null;
-    if (dishes.length) {
-      v = menu(dishes);
-      document.body.style.setProperty("--cat", "var(--ink)");
-      root.innerHTML = ficheHtml(v);
-      document.title = `${v.titre} — ${data.site[0]}`;
-      initFiche(v);
-    } else {
-      root.innerHTML = `
+  // --- "My list": every recipe, the chosen ones first, portions per dish, and the button
+  const listPage = () => {
+    const chosen = data.recettes.filter((r) => plats[r.slug] != null);
+    const others = data.recettes.filter((r) => plats[r.slug] == null);
+    const ready = chosen.filter((r) => r.minutee);
+    const waiting = chosen.filter((r) => !r.minutee).map((r) => r.titre);
+    document.body.style.setProperty("--cat", "var(--ink)");
+    document.title = `Cuisiner ensemble — ${data.site[0]}`;
+    root.innerHTML = `
 <main class="page narrow">
   <nav class="top no-print"><a href="/">← Toutes les recettes</a><a href="/courses" class="with-icon"><span>Liste de courses</span></a></nav>
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Plusieurs plats</p>
     <h1>Cuisiner ensemble</h1>
-    <p class="deck">Coche les plats du repas : ils deviennent une seule fiche, avec tout le déroulé minuté.</p>
+    <p class="deck">${chosen.length ? "Règle le nombre de personnes de chaque plat, puis génère ton mix." : "Ajoute les plats du repas : ils deviendront une seule recette, minutée."}</p>
   </header>
-  <section><span class="field">Plats au menu</span>${picker(dishes)}</section>
+  <section>
+    <span class="field">Ma liste${chosen.length ? ` · ${chosen.length} ${several(chosen.length, "plat", "plats")}` : ""}</span>
+    <div id="dishes" class="dishes">${dishesHtml(chosen, plats) || `<p class="later">Aucun plat pour l’instant.</p>`}</div>
+    ${waiting.length ? `<p class="later">Pas encore minuté, donc hors du mix : ${esc(waiting.join(", "))}.</p>` : ""}
+  </section>
+  <div class="actions wide"><button type="button" id="mix" class="btn primary"${ready.length ? "" : " disabled"}>Générer mon mix</button></div>
+  ${others.length ? `<section><span class="field">Ajouter un plat</span><div id="more-dishes" class="dishes">${dishesHtml(others, plats)}</div></section>` : ""}
 </main>`;
-    }
     mountTimers();
+    for (const id of ["#dishes", "#more-dishes"]) $(id)?.addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && listPage());
+    $("#mix").addEventListener("click", () => mixing(() => (location.hash = ready.map((r) => r.slug).join("+"))));
+  };
 
-    $("#dishes").addEventListener("click", (ev) => {
-      pickerOpen = $(".menu-pick")?.open ?? null;
-      if (pickDish(ev, plats, bySlug)) render();
-    });
-    $("#heure")?.addEventListener("change", (ev) => {
+  // Three seconds of "cooking" before the menu appears: the pot draws itself, steam rises
+  const mixing = (then) => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lines = ["Je sors les ingrédients…", "Je range les étapes dans l’ordre…", "Je règle les minuteurs…"];
+    const veil = document.createElement("div");
+    veil.className = "mix";
+    veil.setAttribute("role", "status");
+    veil.innerHTML = `
+      <svg class="mix-pot" viewBox="0 0 48 48" aria-hidden="true">
+        <path class="steam" d="M17 9c-2-3 2-4 0-7"/><path class="steam" d="M24 9c-2-3 2-4 0-7"/><path class="steam" d="M31 9c-2-3 2-4 0-7"/>
+        <path class="pot" pathLength="1" d="${data.icone}"/>
+      </svg>
+      <p class="mix-text">${lines[0]}</p>
+      <div class="mix-bar"><i></i></div>`;
+    document.body.append(veil);
+    const total = calm ? 1200 : 3000;
+    lines.slice(1).forEach((line, i) => setTimeout(() => ($(".mix-text", veil).textContent = line), ((i + 1) * total) / lines.length));
+    setTimeout(() => {
+      then();
+      veil.remove();
+    }, total);
+  };
+
+  const menuPage = () => {
+    const dishes = timed.filter((r) => plats[r.slug] != null);
+    if (!dishes.length) return listPage();
+    const v = menu(dishes);
+    document.body.style.setProperty("--cat", "var(--ink)");
+    root.innerHTML = ficheHtml(v);
+    document.title = `${v.titre} — ${data.site[0]}`;
+    initFiche(v);
+    mountTimers();
+    scrollTo(0, 0);
+    $("#heure").addEventListener("change", (ev) => {
       if (!ev.target.value) return;
       heure = ev.target.value;
       store.set("ensemble.heure", heure);
-      render();
+      menuPage();
     });
     // Serving time = now + the length of the plan, rounded up to five minutes
-    $("#now")?.addEventListener("click", () => {
+    $("#now").addEventListener("click", () => {
       const now = new Date();
       heure = hhmm(Math.ceil((now.getHours() * 60 + now.getMinutes() - v.plan.start) / 5) * 5);
       store.set("ensemble.heure", heure);
-      render();
+      menuPage();
     });
   };
-  render();
+
+  // The address decides: dishes named after # -> their menu, nothing -> my list
+  const show = () => {
+    const slugs = asked();
+    if (!slugs.length) return listPage();
+    plats = Object.fromEntries(slugs.map((slug) => [slug, plats[slug] ?? bySlug[slug].portions.nombre]));
+    store.set("courses.plats", plats);
+    menuPage();
+  };
+  addEventListener("hashchange", show);
+  show();
 }
 
 ({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();

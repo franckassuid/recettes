@@ -68,7 +68,10 @@ Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run
 
 ## Cuisiner ensemble
 
-`/ensemble` : on coche plusieurs plats (la même sélection que la liste de courses) et ils
+« Ma liste » : un bouton + sur chaque recette de l'accueil l'ajoute à la sélection (la même que
+la liste de courses) et un compteur s'affiche sur l'onglet « Ensemble ». `/ensemble` montre
+cette liste : on retire ou ajoute un plat, on règle les portions de chacun, puis « Générer mon
+mix » (3 s d'animation, voulue par Franck) ouvre le menu. Les plats
 deviennent **une fiche comme les autres**, dessinée dans le navigateur avec le même gabarit
 (`site/fiche.js`) : titre « Plat A + Plat B », ingrédients de chaque plat, « Avant de
 commencer » trié par ingrédient avec le total à sortir, étapes de tous les plats dans l'ordre
@@ -96,8 +99,13 @@ Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'
   « 5 à 10 min ». Durée absente de la source : l'estimer et mettre `estime: true`, la fiche
   l'affiche comme « durée estimée » et Franck la corrige après avoir cuisiné.
 - Le texte des étapes ne change pas : le site calcule, il ne réécrit rien.
-- Recettes minutées à ce jour : pkaïla, salade de poivrons (essai). Les autres attendent
-  le feu vert de Franck.
+- Une recette faite de préparations indépendantes les déclare en parallèle :
+  `- { section: Les œufs marinés, parallele: true }`. Les sections parallèles voisines sont
+  menées de front (le bouillon mijote pendant que les œufs marinent) ; une section sans
+  `parallele` vient après tout ce qui est écrit avant elle.
+- Les 10 recettes sont minutées (décembre 2026), avec beaucoup de durées estimées : Franck
+  les corrige au fil de ses essais. Toute nouvelle recette doit l'être aussi, sinon elle
+  reste hors du mix (la page le dit).
 
 ## Minuteurs
 
@@ -107,9 +115,11 @@ la durée `attente` d'une étape minutée, sinon les durées lues dans son texte
 « Titre · étape n ». Les minuteurs en cours s'affichent en bas de toutes les pages du carnet
 et survivent à un changement de page.
 
-Limite à connaître : un site ne peut pas créer de minuteur dans l'app Horloge du téléphone, ni
-sonner écran éteint. Le carnet garde donc l'écran allumé tant qu'un minuteur tourne, et sonne
-tant qu'il est à l'écran.
+Limite à connaître : un site ne peut pas sonner écran éteint. Le carnet garde donc l'écran
+allumé tant qu'un minuteur tourne, et sonne tant qu'il est à l'écran. Créer le minuteur dans
+l'Horloge Android depuis une page est très probablement refusé par Chrome ; `/test-minuteur`
+(page provisoire, écrite par le build) permet à Franck de le vérifier sur son téléphone.
+À retirer une fois le test fait.
 
 ## Page admin
 

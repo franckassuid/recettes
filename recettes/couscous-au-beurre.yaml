@@ -26,12 +26,29 @@ ingredients:
       - { nom: petit-lait, rayon: cremerie }
 
 etapes:
-  - Plonger les raisins secs dans un bol d’eau froide pendant au moins 1 h, pour qu’ils gonflent.
-  - Ajouter 1 verre d’eau tiède à la semoule, mélanger, puis la mettre au micro-ondes pendant 3 min.
-  - La sortir et l’égrainer à la fourchette.
-  - Remettre jusqu’à ½ verre d’eau pour qu’elle gonfle.
-  - Remettre au micro-ondes pendant 3 min.
-  - Servir avec du sucre et du petit-lait.
+  - texte: Plonger les raisins secs dans un bol d’eau froide pendant au moins 1 h, pour qu’ils gonflent.
+    actif: 2
+    attente: 60
+    minuteur: Raisins à tremper
+  - texte: Ajouter 1 verre d’eau tiède à la semoule, mélanger, puis la mettre au micro-ondes pendant 3 min.
+    actif: 5
+    pendant: true
+    minuteur: Semoule · micro-ondes
+  - texte: La sortir et l’égrainer à la fourchette.
+    actif: 3
+    estime: true
+    pendant: true
+  - texte: Remettre jusqu’à ½ verre d’eau pour qu’elle gonfle.
+    actif: 2
+    estime: true
+    pendant: true
+  - texte: Remettre au micro-ondes pendant 3 min.
+    actif: 4
+    pendant: true
+    minuteur: Semoule · micro-ondes
+  - texte: Servir avec du sucre et du petit-lait.
+    actif: 2
+    estime: true
 
 notes:
   - "La note d’origine ne dit pas quand ajouter l’huile d’olive ni les raisins, et ne cite pas de beurre malgré le titre."

@@ -39,14 +39,38 @@ mise_en_place:
 
 etapes:
   - section: Le crumble
-  - Couper le beurre froid en petits cubes.
-  - Mélanger la farine, la chapelure, la poudre d’amande, le parmesan et le piment d’Espelette.
-  - Ajouter les cubes de beurre froid et émietter à la main jusqu’à obtenir un crumble. Pour un grain plus fin, ajouter un peu de chapelure. Réserver au frais.
+    parallele: true
+  - texte: Couper le beurre froid en petits cubes.
+    actif: 5
+    estime: true
+  - texte: Mélanger la farine, la chapelure, la poudre d’amande, le parmesan et le piment d’Espelette.
+    actif: 5
+    estime: true
+  - texte: Ajouter les cubes de beurre froid et émietter à la main jusqu’à obtenir un crumble. Pour un grain plus fin, ajouter un peu de chapelure. Réserver au frais.
+    actif: 5
+    estime: true
   - section: La garniture
-  - "Éplucher le butternut, le couper en cubes, puis le cuire dans une casserole d’eau bouillante avec le cube de bouillon. Au bout de 10 min, vérifier à la pointe du couteau : le butternut doit rester un peu ferme."
-  - Préchauffer le four à 175 °C. Émincer l’oignon très finement.
-  - Dans une casserole, faire revenir les lardons, puis ajouter le beurre et l’oignon.
-  - Ajouter les 4 épices et bien mélanger. Ajouter les morceaux de butternut et mélanger encore.
-  - Écraser grossièrement, ajouter la crème et mélanger. Poivrer, et saler si besoin.
+    parallele: true
+  - texte: "Éplucher le butternut, le couper en cubes, puis le cuire dans une casserole d’eau bouillante avec le cube de bouillon. Au bout de 10 min, vérifier à la pointe du couteau : le butternut doit rester un peu ferme."
+    actif: 10
+    attente: 10
+    estime: true
+    minuteur: Butternut à l'eau
+  - texte: Préchauffer le four à 175 °C. Émincer l’oignon très finement.
+    actif: 5
+    estime: true
+    pendant: true
+  - texte: Dans une casserole, faire revenir les lardons, puis ajouter le beurre et l’oignon.
+    actif: 8
+    estime: true
+  - texte: Ajouter les 4 épices et bien mélanger. Ajouter les morceaux de butternut et mélanger encore.
+    actif: 3
+    estime: true
+  - texte: Écraser grossièrement, ajouter la crème et mélanger. Poivrer, et saler si besoin.
+    actif: 4
+    estime: true
   - section: Au four
-  - Répartir la préparation de butternut dans le plat ou les moules, couvrir de crumble et enfourner 20 à 30 min.
+  - texte: Répartir la préparation de butternut dans le plat ou les moules, couvrir de crumble et enfourner 20 à 30 min.
+    actif: 5
+    attente: 30
+    minuteur: Crumble au four

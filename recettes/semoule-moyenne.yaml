@@ -24,7 +24,16 @@ mise_en_place:
   - "Eau : en mettre 950 g à bouillir."
 
 etapes:
-  - Mettre la semoule dans un saladier, ajouter l’huile de tournesol et le sel.
-  - Verser les 950 g d’eau bouillante sur la semoule et bien mélanger.
-  - Couvrir et laisser gonfler 5 à 10 min.
-  - Transvaser progressivement dans un second récipient en égrenant la semoule à la main pour bien séparer les grains.
+  - texte: Mettre la semoule dans un saladier, ajouter l’huile de tournesol et le sel.
+    actif: 3
+    estime: true
+  - texte: Verser les 950 g d’eau bouillante sur la semoule et bien mélanger.
+    actif: 3
+    estime: true
+  - texte: Couvrir et laisser gonfler 5 à 10 min.
+    actif: 0
+    attente: 10
+    minuteur: Semoule à gonfler
+  - texte: Transvaser progressivement dans un second récipient en égrenant la semoule à la main pour bien séparer les grains.
+    actif: 10
+    estime: true

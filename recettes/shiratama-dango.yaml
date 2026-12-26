@@ -13,12 +13,25 @@ ingredients:
   - { nom: assaisonnement au choix, note: "anko, sirop ou kinako", rayon: epicerie }
 
 etapes:
-  - Mélanger la farine de riz gluant et l’eau progressivement, pour obtenir une pâte souple et malléable.
-  - Former de petites boules de la taille d’un pois chiche.
-  - Plonger les boules dans une casserole d’eau bouillante.
-  - Dès qu’elles remontent à la surface, poursuivre la cuisson 20 secondes.
-  - Les transférer directement dans l’eau froide, puis égoutter.
-  - Déguster avec l’assaisonnement de son choix.
+  - texte: Mélanger la farine de riz gluant et l’eau progressivement, pour obtenir une pâte souple et malléable.
+    actif: 5
+    estime: true
+  - texte: Former de petites boules de la taille d’un pois chiche.
+    actif: 10
+    estime: true
+  - texte: Plonger les boules dans une casserole d’eau bouillante.
+    actif: 2
+    attente: 3
+    estime: true
+    minuteur: Dango dans l'eau
+  - texte: Dès qu’elles remontent à la surface, poursuivre la cuisson 20 secondes.
+    actif: 1
+  - texte: Les transférer directement dans l’eau froide, puis égoutter.
+    actif: 2
+    estime: true
+  - texte: Déguster avec l’assaisonnement de son choix.
+    actif: 1
+    estime: true
 
 notes:
   - "La quantité d’eau est indicative : ajouter quelques gouttes si la pâte est trop sèche."

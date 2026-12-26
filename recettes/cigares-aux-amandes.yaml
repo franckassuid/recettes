@@ -27,11 +27,22 @@ mise_en_place:
   - "Feuilles de brick : couper chacune en 4."
 
 etapes:
-  - Mélanger la poudre d’amandes avec le sucre, le beurre, un blanc d’œuf et la cannelle.
-  - Couper chaque feuille de brick en 4.
-  - Rouler la pâte d’amande en petits boudins et en disposer un en haut, au milieu, de chaque morceau de feuille. Rouler en rabattant les bords.
-  - Humidifier les bords avec l’autre blanc d’œuf pour que ça tienne.
-  - "Cuire en mode airfryer à 200 °C : 1 min 30 d’un côté, puis 2 min de l’autre."
+  - texte: Mélanger la poudre d’amandes avec le sucre, le beurre, un blanc d’œuf et la cannelle.
+    actif: 10
+    estime: true
+  - texte: Couper chaque feuille de brick en 4.
+    actif: 5
+    estime: true
+  - texte: Rouler la pâte d’amande en petits boudins et en disposer un en haut, au milieu, de chaque morceau de feuille. Rouler en rabattant les bords.
+    actif: 25
+    estime: true
+  - texte: Humidifier les bords avec l’autre blanc d’œuf pour que ça tienne.
+    actif: 5
+    estime: true
+  - texte: "Cuire en mode airfryer à 200 °C : 1 min 30 d’un côté, puis 2 min de l’autre."
+    actif: 15
+    estime: true
+    minuteur: Cigares · airfryer
 
 notes:
   - Le miel est dans la liste, mais la note d’origine ne dit pas à quelle étape il sert.

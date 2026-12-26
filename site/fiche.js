@@ -17,19 +17,29 @@ export const ICON = {
 export const drawing = (icon, size) =>
   `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg>`;
 
-// 90 -> "1 h 30", 45 -> "45 min"
-export const minutesText = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}` : `${m} min`);
+// 90 -> "1 h 30", 45 -> "45 min", 1.5 -> "1 min 30", 1/3 -> "20 s"
+export function minutesText(m) {
+  if (m >= 60) return `${Math.floor(m / 60)} h${Math.round(m % 60) ? " " + String(Math.round(m % 60)).padStart(2, "0") : ""}`;
+  const s = Math.round((m % 1) * 60);
+  return m < 1 ? `${s} s` : `${Math.floor(m)} min${s ? " " + s : ""}`;
+}
 
 // The timers a step offers, in minutes. A timed step says how long it cooks alone
-// (attente); otherwise the durations are read in its text: "10 min", "5 à 10 min", "1 h 30".
+// (attente); otherwise the durations are read in its text: "10 min", "5 à 10 min",
+// "1 h 30", "1 min 30", "20 secondes".
 export function timersOf(step) {
   if (step.attente) return [step.attente];
   const found = [];
-  const text = step.texte.replace(/(\d+)\s*h(?:\s*(\d{1,2}))?(?![a-zà-ÿ\d])/gi, (_, h, m) => {
+  let text = step.texte.replace(/(\d+)\s*h(?:\s*(\d{1,2}))?(?![a-zà-ÿ\d])/gi, (_, h, m) => {
     found.push(Number(h) * 60 + Number(m || 0));
     return " ";
   });
+  text = text.replace(/(\d+)\s*min\s*(\d{1,2})(?![\d])/gi, (_, m, sec) => {
+    found.push(Number(m) + Number(sec) / 60);
+    return " ";
+  });
   for (const m of text.matchAll(/(\d+)(?:\s*à\s*(\d+))?\s*min/gi)) found.push(Number(m[1]), ...(m[2] ? [Number(m[2])] : []));
+  for (const m of text.matchAll(/(\d+)\s*secondes?/gi)) found.push(Number(m[1]) / 60);
   return [...new Set(found)].filter((m) => m > 0 && m <= 24 * 60).slice(0, 3);
 }
 
@@ -44,7 +54,7 @@ export function stepExtras(step, n, titre) {
 }
 
 // v: { kicker, titre, accroche, origine, signature, photo, icone, portions, meta, heure, tags,
-//      menu, groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
+//      menu (a menu: portions are set per dish, on the list page), portionsTexte, groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
 export function ficheHtml(v) {
   const ingredients = v.groupes
     .map(
@@ -92,11 +102,15 @@ export function ficheHtml(v) {
   <section class="meta">
     <div class="cell portions">
       <span class="lab">Portions</span>
-      <div class="stepper">
+      ${
+        v.menu
+          ? `<span class="val">${esc(v.portionsTexte)}</span>`
+          : `<div class="stepper">
         <button type="button" id="moins" class="no-print" aria-label="Moins de portions">−</button>
         <output id="portions">${esc(portionsText(v.portions, v.portions.nombre))}</output>
         <button type="button" id="plus" class="no-print" aria-label="Plus de portions">+</button>
-      </div>
+      </div>`
+      }
     </div>
     ${v.heure ? `<div class="cell"><label class="lab" for="heure">À table à</label><input id="heure" type="time" step="300" value="${esc(v.heure)}"></div>` : ""}
     ${v.meta.map(cell).join("")}
