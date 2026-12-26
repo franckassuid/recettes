@@ -30,28 +30,33 @@ button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--cat); outline-offset: 2px; }
 
 .page { max-width: 960px; margin: 0 auto; padding: 20px 20px 56px; display: flex; flex-direction: column; gap: 28px; }
-.page.narrow { max-width: 560px; }
+.page.narrow { max-width: 720px; }
 @media (min-width: 760px) { .page { padding: 40px 56px 72px; gap: 32px; } }
 
 /* --- Top band --- */
-.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: -16px;
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: -16px;
   font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
-.top a { text-decoration: none; padding: 13px 0; min-height: 44px; display: inline-flex; align-items: center; }
-.top a:hover { color: var(--mute); }
+.top a { text-decoration: none; padding: 13px 0; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.top a:hover, .top a[aria-current] { color: var(--brand-deep); }
+.top-links { display: inline-flex; align-items: center; gap: 28px; }
 .with-icon { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 759px) { .top { font-size: 12px; letter-spacing: .1em; flex-wrap: nowrap; } .top .long { display: none; } }
+/* Long labels ("Toutes les recettes") only where the band is wide enough for the three of them */
+.top .long { display: none; }
+@media (min-width: 1000px) { .page:not(.narrow) .top .long { display: inline; } }
 .rule, .rule.ink { height: 6px; background: var(--brand); }
-.brand { padding: 0 !important; min-height: 0 !important; }
+.brand { padding: 0 !important; min-height: 0 !important; flex: none; }
 .brand img { display: block; height: 54px; width: auto; }
 .brand .brand-mark { display: none; border-radius: 9px; }
 @media (max-width: 759px) {
+  .top { font-size: 12px; letter-spacing: .1em; gap: 10px; }
+  .top-links { gap: 14px; }
+  .top-links svg { display: none; }         /* three links and the logo: no room for the pictograms */
+  .brand { padding: 4px 0 !important; }     /* 44 px to touch */
   .brand img { height: 36px; }
   .brand.compact .brand-full { display: none; }
   .brand.compact .brand-mark { display: block; }
-  .top { gap: 10px; }
-  .top-links { gap: 12px; }
 }
-@media (max-width: 359px) { .brand .brand-full { display: none; } .brand .brand-mark { display: block; } }
+@media (max-width: 349px) { .top .home-link { display: none; } }  /* the logo already goes home */
 
 /* --- Shared pieces --- */
 .kicker { font-size: 13.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cat); }
@@ -75,10 +80,15 @@ button, input { font: inherit; color: inherit; }
 
 /* --- Recipe page --- */
 .head { display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-end; }
-.head-text { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(44px, 11vw, 84px); line-height: .95; letter-spacing: -.02em; text-wrap: balance; }
+.head-text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(44px, 9vw, 84px); line-height: .95; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+/* A menu: one dish per line, smaller, so that three long names do not fill the screen */
+.head h1.multi { display: flex; flex-direction: column; gap: .14em; font-size: clamp(30px, 6.4vw, 52px); line-height: 1.04; letter-spacing: -.015em; text-wrap: wrap; }
+.head h1.multi.many { font-size: clamp(25px, 5vw, 38px); }
+.head h1.multi span { padding-left: .8em; text-indent: -.8em; }  /* a name on two lines stays under itself, the + in the margin */
+.head h1.multi i { font-style: normal; font-weight: 400; color: var(--brand); }
 .head .deck { font-size: clamp(20px, 3vw, 24px); }
-.photo { flex: 1 1 300px; max-width: 360px; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo { flex: 1 1 240px; min-width: 0; max-width: 360px; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .drawing { display: none; width: 168px; height: 168px; align-items: center; justify-content: center; color: var(--cat);
   background: var(--blank); }
 .drawing img, .thumb img { width: 74%; height: 74%; }
@@ -126,7 +136,7 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .boxes:empty { display: none; }
 .box { flex: 1 1 300px; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
 .box h2 { font-size: 22px; }
-.box.tint { background: color-mix(in srgb, var(--cat) 8%, #fff); }
+.box.tint { background: var(--blank); }
 .box.line { background: var(--card); border: 1px solid var(--ink); }
 .source { font-size: 14px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 16px; }
 
@@ -143,6 +153,7 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .tabs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tabs button { min-height: 50px; padding: 0 4px; border: 0; border-bottom: 4px solid transparent; background: none; font-size: 15px; font-weight: 700; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-bottom-color: var(--cat); }
+@media (max-width: 359px) { .tabs button { font-size: 13.5px; padding: 0 2px; } }
 .pane { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 8px; }
 .pane > * { flex-shrink: 0; }  /* a long list scrolls, its rows are never squeezed */
 .pane .check, .pane .line { min-height: 56px; padding: 8px 0; border-bottom: 1px dotted var(--dots); font-size: 18px; }
@@ -213,6 +224,12 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 .dish .pick small { font-size: 14px; font-weight: 400; white-space: nowrap; }
 .dish .por { display: flex; align-items: center; gap: 2px; padding-right: 6px; font-size: 14px; white-space: nowrap; }
 .dish .por button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 20px; cursor: pointer; }
+/* On a phone a chosen dish takes two lines: its name and "Retirer", then its portions */
+@media (max-width: 559px) {
+  .dish.on { flex-wrap: wrap; }
+  .dish.on .pick { flex: 1 1 100%; min-height: 48px; }
+  .dish.on .por { flex: 1 1 100%; justify-content: space-between; padding: 0 2px; border-top: 1px solid rgb(255 255 255 / .22); }
+}
 .aisle { display: flex; flex-direction: column; margin-top: 4px; }
 .aisle-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
 .aisle-head h2 { font: 700 14px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
@@ -227,31 +244,31 @@ input[type="search"] { width: 100%; height: 56px; padding: 0 16px; border: 1px s
 #aisles { display: flex; flex-direction: column; gap: 24px; }
 
 /* --- A menu of several dishes: the recipe page, plus the picker and the time of the meal --- */
-.top-links { display: inline-flex; gap: 20px; }
 .dishes .later { font-size: 14px; color: var(--mute); margin-top: 4px; }
 .back a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); text-decoration: none; }
 .back a:hover { color: var(--ink); }
 .btn[disabled] { opacity: .35; cursor: default; }
 
-/* "Générer mon mix": three seconds of a pot drawing itself, with steam */
+/* "Générer mon mix": three seconds with the fork and the spoon of the logo (animations.css) */
 .mix { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; animation: mix-in .25s ease-out; }
-.mix-pot { width: 150px; height: 150px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.mix-pot .pot { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mix-draw 1.4s ease-in-out forwards, mix-wobble .5s ease-in-out 1.4s infinite alternate; transform-origin: 24px 30px; }
-.mix-pot .steam { stroke: #a63a1e; opacity: 0; animation: mix-steam 1.2s ease-out 1.2s infinite; }
-.mix-pot .steam:nth-child(2) { animation-delay: 1.5s; }
-.mix-pot .steam:nth-child(3) { animation-delay: 1.8s; }
+.mix .lk-duo { width: 150px; }
 .mix-text { font-family: var(--serif); font-size: 24px; text-align: center; min-height: 1.4em; }
 .mix-bar { width: min(260px, 70vw); height: 4px; background: var(--line); }
-.mix-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left; animation: mix-fill 3s linear forwards; }
+.mix-bar i { display: block; height: 100%; background: var(--brand); transform-origin: left; animation: mix-fill 3s linear forwards; }
 @keyframes mix-in { from { opacity: 0; } }
-@keyframes mix-draw { to { stroke-dashoffset: 0; } }
-@keyframes mix-wobble { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
-@keyframes mix-steam { 0% { opacity: 0; transform: translateY(5px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
 @keyframes mix-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .mix, .mix-pot .pot, .mix-pot .steam, .mix-bar i { animation: none; } .mix-pot .pot { stroke-dashoffset: 0; } .mix-pot .steam { opacity: 1; } .mix-bar i { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mix, .mix-bar i { animation: none; } .mix-bar i { transform: none; } }
+/* A dish joins my list: the + pops and throws four sparks ("Un coup de cœur", animations.css) */
+.row-add { position: relative; --lk-gold: #f4801b; }  /* the kit sets its colours on .lk-motion only; orange shows better on the cream */
+.row-add .lk-particle { width: 12px; height: 12px; }
+.row-add.is-celebrating { animation: lk-pop .52s cubic-bezier(.15, .7, .25, 1.5); }
+.row-add.is-celebrating .lk-particle { animation: lk-confetti .65s ease-out; }
 input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--card); font-family: var(--serif); font-size: 21px; }
 .tags a { border: 1px solid var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; text-decoration: none; }
 .tags a:hover { background: var(--blank); }
+.tags a small { font-size: inherit; color: var(--mute); }
+.tags a { border-radius: 18px; }  /* a long dish name may wrap on a phone */
+@media (max-width: 759px) { .tags a { padding: 9px 14px; } }
 
 /* --- Timers: a button under a step, and the bar of running timers --- */
 .steps .step-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -290,6 +307,7 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; bord
   .kicker, h3.group { font-size: 8pt; }
   .head { gap: 12pt 24pt; }
   .head h1, .courses-head h1 { font-size: 27pt; }
+  .head h1.multi, .head h1.multi.many { font-size: 15pt; gap: 1pt; }
   .head .deck, .deck { font-size: 12pt; }
   /* stamp beside the title: one line of height saved, enough to keep a family dish on one sheet */
   .head-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16pt; row-gap: 5pt; align-items: start; }
@@ -302,7 +320,7 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; bord
   .cell.portions { flex: 2 1 150pt; }
   .lab, .field { font-size: 7pt; }
   .val, .stepper output { font-size: 12pt; }
-  .tags span { font-size: 8pt; padding: 2pt 8pt; }
+  .tags span, .tags a { font-size: 8pt; padding: 2pt 8pt; }
   h2 { font-size: 14pt; }
   h2.small, .box h2 { font-size: 11pt; }
   h2, h3 { break-after: avoid; }

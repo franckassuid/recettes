@@ -18,6 +18,22 @@ export const ICON = {
 export const brand = (compact = true) =>
   `<a class="brand${compact ? " compact" : ""}" href="/" aria-label="Laulau Kikikuisine, toutes les recettes"><img class="brand-full" src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"><img class="brand-mark" src="/assets/branding/favicon.svg" alt="" width="36" height="36"></a>`;
 
+// The band at the top of every page: the logo (a link home), then the places of the notebook.
+// `current` ("accueil", "ensemble", "courses" or nothing) marks the page we are on. Words sit
+// inside a plain <span>: bare text in a flex link loses its spaces.
+export const topNav = (current = "") => {
+  const link = (key, href, icon, long, short, extra = "") =>
+    `<a href="${href}" class="with-icon${key === "accueil" ? " home-link" : ""}"${current === key ? ' aria-current="page"' : ""}>${icon}<span><span class="long">${long} </span>${short}</span>${extra}</a>`;
+  return `<nav class="top no-print" aria-label="Carnet">
+    ${brand(current !== "accueil")}
+    <span class="top-links">
+      ${current === "accueil" ? "" : link("accueil", "/", "", "Toutes les", "recettes")}
+      ${link("ensemble", "/ensemble", ICON.clock, "Cuisiner", "ensemble", `<span class="badge" id="menu-count" hidden></span>`)}
+      ${link("courses", "/courses", ICON.basket, "Liste de", "courses")}
+    </span>
+  </nav>`;
+};
+
 // The fork and the spoon of the logo stand in for a recipe that has no photo yet
 export const mascot = `<img src="/assets/branding/symbole-orange.svg" alt="">`;
 
@@ -58,7 +74,9 @@ export function stepExtras(step, n, titre) {
 }
 
 // v: { kicker, titre, accroche, origine, signature, photo, portions, meta, heure, tags,
-//      menu (a menu: portions are set per dish, on the list page), portionsTexte, groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
+//      menu (a menu: portions are set per dish, on the list page; they show in the tags),
+//      titres (the dishes of a menu: one line each), page (current page for the top band),
+//      groupes, materiel, mise_en_place, etapes, notes, variantes, pied, avant, site }
 export function ficheHtml(v) {
   const ingredients = v.groupes
     .map(
@@ -81,15 +99,16 @@ export function ficheHtml(v) {
 
   const box = (title, items, cls) => (items.length ? `<section class="box ${cls}"><h2>${title}</h2>${items.map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : "");
   const stamp = v.origine || v.signature ? `<div class="stamp">${v.origine ? `<b>${esc(v.origine)}</b>` : ""}${v.signature ? `<span>${esc(v.signature)}</span>` : ""}</div>` : "";
+  // A menu lists its dishes, one per line, in a smaller size: three long names must not fill the screen
+  const title =
+    v.titres?.length > 1
+      ? `<h1 class="multi${v.titres.length > 2 ? " many" : ""}">${v.titres.map((t, i) => `<span>${i ? "<i>+</i> " : ""}${esc(t)}</span>`).join(" ")}</h1>`
+      : `<h1>${esc(v.titre)}</h1>`;
   const cell = ([label, value, accent]) => `<div class="cell"><span class="lab">${esc(label)}</span><span class="val${accent ? " accent" : ""}">${esc(value)}</span></div>`;
 
   return `
 <main class="page">
-  <nav class="top no-print">
-    ${brand()}
-    <a href="/">← <span class="long">Toutes les </span>recettes</a>
-    <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
-  </nav>
+  ${topNav(v.page)}
   <p class="top print-only"><span>${esc(v.site[0])}</span><span>${esc(v.site[1])}</span></p>
   <div class="rule"></div>
   ${v.avant || ""}
@@ -97,7 +116,7 @@ export function ficheHtml(v) {
   <header class="head">
     <div class="head-text">
       <p class="kicker">${esc(v.kicker)}</p>
-      <h1>${esc(v.titre)}</h1>
+      ${title}
       ${v.accroche ? `<p class="deck">${esc(v.accroche)}</p>` : ""}
       ${stamp}
     </div>
@@ -105,24 +124,24 @@ export function ficheHtml(v) {
   </header>
 
   <section class="meta">
-    <div class="cell portions">
+    ${
+      v.menu
+        ? ""
+        : `<div class="cell portions">
       <span class="lab">Portions</span>
-      ${
-        v.menu
-          ? `<span class="val">${esc(v.portionsTexte)}</span>`
-          : `<div class="stepper">
+      <div class="stepper">
         <button type="button" id="moins" class="no-print" aria-label="Moins de portions">−</button>
         <output id="portions">${esc(portionsText(v.portions, v.portions.nombre))}</output>
         <button type="button" id="plus" class="no-print" aria-label="Plus de portions">+</button>
-      </div>`
-      }
-    </div>
+      </div>
+    </div>`
+    }
     ${v.heure ? `<div class="cell"><label class="lab" for="heure">À table à</label><input id="heure" type="time" step="300" value="${esc(v.heure)}"></div>` : ""}
     ${v.meta.map(cell).join("")}
   </section>
 
   <section class="bar">
-    <div class="tags">${v.tags.map((t) => (t.href ? `<a href="${esc(t.href)}">${esc(t.texte)}</a>` : `<span>${esc(t.texte)}</span>`)).join("")}</div>
+    <div class="tags">${v.tags.map((t) => (t.href ? `<a href="${esc(t.href)}">${esc(t.texte)}${t.detail ? ` <small>· ${esc(t.detail)}</small>` : ""}</a>` : `<span>${esc(t.texte)}</span>`)).join("")}</div>
     <div class="actions no-print">
       <button type="button" id="cuisine-open" class="btn primary">Mode cuisine</button>
       ${v.menu ? `<button type="button" id="now" class="btn">${ICON.clock}Je commence maintenant</button>` : `<button type="button" id="courses-add" class="btn">${ICON.basket}Ajouter aux courses</button>`}

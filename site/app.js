@@ -1,8 +1,9 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras, brand } from "./fiche.js";
+import { ficheHtml, stepExtras, topNav } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
+import { duo, celebrate } from "./animations.js";
 
 const data = JSON.parse(document.getElementById("data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -122,7 +123,7 @@ function initFiche(data) {
       <div class="cuisine-in">
         <div class="cuisine-top">
           <div class="cuisine-title">
-            <div><p class="kicker">Mode cuisine · ${esc(portionsText(data.portions, n))}</p><h2>${esc(data.titre)}</h2></div>
+            <div><p class="kicker">Mode cuisine · ${esc(data.menu ? data.cuisine.sous : portionsText(data.portions, n))}</p><h2>${esc(data.menu ? data.cuisine.titre : data.titre)}</h2></div>
             <button type="button" class="close" data-close aria-label="Quitter le mode cuisine"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
           </div>
           <div class="rule"></div>
@@ -207,14 +208,21 @@ function initFiche(data) {
 
 const fiche = () => initFiche(data);
 
+// The number on "Cuisiner ensemble", in the top band of every page: dishes in my list
+const showCount = () => {
+  const badge = $("#menu-count");
+  if (!badge) return;
+  const n = Object.keys(store.get("courses.plats", {})).length;
+  badge.textContent = n;
+  badge.hidden = !n;
+};
+
 // --- Home -----------------------------------------------------------------------
 function accueil() {
   // "My list": the dishes picked for the shopping list and for cooking together
   const plats = store.get("courses.plats", {});
   const showList = () => {
-    const n = Object.keys(plats).length;
-    $("#menu-count").textContent = n;
-    $("#menu-count").hidden = !n;
+    showCount();
     for (const b of $$(".row-add")) {
       const on = plats[b.dataset.add] != null;
       b.setAttribute("aria-pressed", on);
@@ -223,10 +231,12 @@ function accueil() {
   };
   for (const b of $$(".row-add"))
     b.addEventListener("click", () => {
-      if (plats[b.dataset.add] != null) delete plats[b.dataset.add];
-      else plats[b.dataset.add] = Number(b.dataset.n);
+      const adding = plats[b.dataset.add] == null;
+      if (adding) plats[b.dataset.add] = Number(b.dataset.n);
+      else delete plats[b.dataset.add];
       store.set("courses.plats", plats);
       showList();
+      if (adding) celebrate(b);
     });
   showList();
 
@@ -312,6 +322,7 @@ const pickDish = (ev, plats, bySlug) => {
     plats[slug] = Math.max(step, plats[slug] + Number(t.dataset.d) * step);
   } else return false;
   store.set("courses.plats", plats);
+  showCount();
   return true;
 };
 
@@ -444,7 +455,6 @@ function ensemble() {
     const p = plan(dishes.map((r) => ({ id: r.slug, steps: r.etapes })));
     const many = dishes.length > 1;
     const first = dishes[0];
-    const each = [...new Set(dishes.map((r) => portionsText(r.portions, plats[r.slug])))];
     const origines = [...new Set(dishes.map((r) => r.origine))];
     const etapes = p.tasks.map((t) => {
       const r = bySlug[t.dish];
@@ -468,17 +478,18 @@ function ensemble() {
       slug: "menu:" + dishes.map((r) => r.slug).join("+"),
       site: data.site,
       menu: true,
-      icone: data.icone,
       kicker: many ? `Menu · ${dishes.length} plats` : "Déroulé minuté",
       titre: dishes.map((r) => r.titre).join(" + "),
       accroche: `Début ${p.start + at < 0 ? "" : "à "}${when(at, p.start)}, à table à ${clock(at)}.`,
       origine: origines.length === 1 && origines[0] ? origines[0] : "Cuisiner ensemble",
       signature: several(dishes.length, "1 recette du carnet", `${dishes.length} recettes du carnet`),
       portions: { nombre: 1, unite: "menu" }, // not scaled here: each dish is already at its portions
-      portionsTexte: each.join(" · "),
+      titres: dishes.map((r) => r.titre),
+      page: "ensemble",
+      cuisine: { titre: many ? `Menu de ${dishes.length} plats` : first.titre, sous: `à table à ${clock(at)}` },
       heure,
       meta: [["Début", capital(when(at, p.start))], ["Du début au service", duration(-p.start)]],
-      tags: dishes.map((r) => ({ texte: r.titre, href: "/" + r.slug })),
+      tags: dishes.map((r) => ({ texte: r.titre, detail: portionsText(r.portions, plats[r.slug]), href: "/" + r.slug })),
       avant: `<p class="back no-print"><a href="/ensemble">← Modifier mon mix</a></p>`,
       // every dish keeps its own ingredient list, at the portions chosen for it
       groupes: dishes.flatMap((r) => {
@@ -508,7 +519,7 @@ function ensemble() {
     document.title = `Cuisiner ensemble — ${data.site[0]}`;
     root.innerHTML = `
 <main class="page narrow">
-  <nav class="top no-print">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a><a href="/courses" class="with-icon"><span><span class="long">Liste de </span>courses</span></a></nav>
+  ${topNav("ensemble")}
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Plusieurs plats</p>
@@ -524,11 +535,13 @@ function ensemble() {
   ${others.length ? `<section><span class="field">Ajouter un plat</span><div id="more-dishes" class="dishes">${dishesHtml(others, plats)}</div></section>` : ""}
 </main>`;
     mountTimers();
+    showCount();
     for (const id of ["#dishes", "#more-dishes"]) $(id)?.addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && listPage());
     $("#mix").addEventListener("click", () => mixing(() => (location.hash = ready.map((r) => r.slug).join("+"))));
   };
 
-  // Three seconds of "cooking" before the menu appears: the pot draws itself, steam rises
+  // Three seconds of "cooking" before the menu appears: the fork and the spoon of the logo
+  // lean towards each other ("Les amoureux", from the brand's animation kit)
   const mixing = (then) => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lines = ["Je sors les ingrédients…", "Je range les étapes dans l’ordre…", "Je règle les minuteurs…"];
@@ -536,10 +549,7 @@ function ensemble() {
     veil.className = "mix";
     veil.setAttribute("role", "status");
     veil.innerHTML = `
-      <svg class="mix-pot" viewBox="0 0 48 48" aria-hidden="true">
-        <path class="steam" d="M17 9c-2-3 2-4 0-7"/><path class="steam" d="M24 9c-2-3 2-4 0-7"/><path class="steam" d="M31 9c-2-3 2-4 0-7"/>
-        <path class="pot" pathLength="1" d="${data.icone}"/>
-      </svg>
+      ${duo}
       <p class="mix-text">${lines[0]}</p>
       <div class="mix-bar"><i></i></div>`;
     document.body.append(veil);
@@ -560,6 +570,7 @@ function ensemble() {
     document.title = `${v.titre} — ${data.site[0]}`;
     initFiche(v);
     mountTimers();
+    showCount();
     scrollTo(0, 0);
     $("#heure").addEventListener("change", (ev) => {
       if (!ev.target.value) return;
@@ -589,4 +600,5 @@ function ensemble() {
 }
 
 ({ fiche, accueil, courses, ensemble })[document.body.dataset.page]?.();
+showCount();
 initTimers();

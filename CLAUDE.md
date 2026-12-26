@@ -64,7 +64,9 @@ Rayons : `fruits-legumes`, `boucherie`, `poissonnerie`, `cremerie`, `boulangerie
 
 Garde-fou : le build refuse un champ inconnu ou mal écrit (`ingrédients`, `quantite`…), une
 catégorie, une difficulté, un régime ou un rayon hors liste, et un `q` qui n'est pas un nombre.
-Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run apercu` avant de pousser.
+Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run apercu` avant de pousser, et regarder les pages touchées sur
+téléphone et sur ordinateur, y compris un menu de 3 plats ou plus : un test automatique
+ne voit pas un titre trop gros ni deux mots collés.
 
 ## Cuisiner ensemble
 
@@ -73,7 +75,8 @@ la liste de courses) et un compteur s'affiche sur l'onglet « Ensemble ». `/ens
 cette liste : on retire ou ajoute un plat, on règle les portions de chacun, puis « Générer mon
 mix » (3 s d'animation, voulue par Franck) ouvre le menu. Les plats
 deviennent **une fiche comme les autres**, dessinée dans le navigateur avec le même gabarit
-(`site/fiche.js`) : titre « Plat A + Plat B », ingrédients de chaque plat, « Avant de
+(`site/fiche.js`) : en titre un plat par ligne (plus petit qu'un titre de recette, sinon trois
+noms remplissent l'écran), portions de chaque plat dans les pastilles, ingrédients de chaque plat, « Avant de
 commencer » trié par ingrédient avec le total à sortir, étapes de tous les plats dans l'ordre
 où les faire, mode cuisine, PDF. Rien n'est enregistré : n'importe quelle combinaison marche,
 et l'adresse `/ensemble#pkaila+salade-de-poivrons` rouvre le même menu.
@@ -156,10 +159,28 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
   l'orange profond `#B73508` : le signature est trop clair pour rester lisible.
 - Champs, boutons et encadrés sont blancs (`--card`) pour ressortir sur la crème.
 - Une couleur par catégorie est gardée (titres de section, tampons, numéros d'étape).
-- Le logo est dans la bande du haut de chaque page (`brand()` dans `site/fiche.js`) ; sur
-  téléphone, le symbole seul quand d'autres liens partagent la bande.
+- La bande du haut est la même sur toutes les pages (`topNav()` dans `site/fiche.js`) : le
+  logo, puis Recettes, Ensemble (avec le compteur de « ma liste ») et Courses. Libellés longs
+  seulement sur grand écran ; sur téléphone, le symbole seul hors de l'accueil, sans pictogrammes.
+  Piège : dans un lien en `flex`, un texte nu perd ses espaces. Toujours l'entourer d'un `<span>`.
 - Recette sans photo : la mascotte (`mascot`), plus les dessins de catégorie.
 - À l'impression, le papier reste blanc.
+
+### Animations de la marque
+
+Kit d'animations fourni par Franck (décembre 2026). `site/animations.css` est sa feuille de
+styles, non modifiée ; `site/animations.js` reprend ses dessins. Trois sont utilisées, là où
+elles ont un sens :
+
+- **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : pendant
+  « Générer mon mix ».
+- **Bon appétit !** (le symbole apparaît, puis le nom) : une fois, sur la page de mot de passe.
+- **Un coup de cœur** (le bouton rebondit et lance quatre étincelles) : sur le + de l'accueil,
+  quand un plat rejoint la liste.
+
+Les trois autres (On mijote, Le tour de cuisine, On prépare…) sont des indicateurs de
+chargement : le carnet n'attend jamais le réseau, elles n'ont pas de place. Ne pas ajouter
+d'attente pour montrer une animation. Toutes s'arrêtent si l'appareil demande moins de mouvement.
 
 ## Photos
 
@@ -211,6 +232,7 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
 - `site/style.css`, `site/app.js`, `site/quantites.js` : design Carnet, portions, filtres,
   mode cuisine, mode courses, cuisiner ensemble. `quantites.js` sert au build et au navigateur.
 - `site/planning.js` : calcul du déroulé à plusieurs plats. `site/minuteurs.js` : minuteurs.
+- `site/animations.css`, `site/animations.js` : animations de la marque (voir « Identité »).
 - `site/fonts/`, `site/fonts.css` : polices ; `site/icons/`, `site/manifest.webmanifest` : icône
   d'écran d'accueil.
 - `scripts/password_template.html` : la page de mot de passe.

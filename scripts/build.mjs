@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { qtyText, nameText, portionsText } from "../site/quantites.js";
-import { ficheHtml, ICON, brand, mascot } from "../site/fiche.js";
+import { ficheHtml, ICON, topNav, mascot } from "../site/fiche.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLEAR = process.argv.includes("--clair");
@@ -204,6 +204,7 @@ ${FAVICON}
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/animations.css">
 </head>
 <body data-page="${name}"${style ? ` style="${style}"` : ""}>
 ${body}
@@ -296,13 +297,7 @@ function homePage() {
 
   const body = `
 <main class="page">
-  <nav class="top">
-    ${brand(false)}
-    <span class="top-links">
-      <a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span><span class="badge" id="menu-count" hidden></span></a>
-      <a href="/courses" class="with-icon">${ICON.basket}<span><span class="long">Liste de </span>courses</span></a>
-    </span>
-  </nav>
+  ${topNav("accueil")}
   <div class="rule ink"></div>
 
   <header class="home-head">
@@ -312,7 +307,7 @@ function homePage() {
 
   <div class="tools">
     <label class="field" for="q">Chercher une recette ou un ingrédient</label>
-    <input id="q" type="search" autocomplete="off" placeholder="pkaïla, semoule, poivrons…">
+    <input id="q" type="search" autocomplete="off" placeholder="pkaïla, semoule…">
     <div class="chips" role="toolbar" aria-label="Filtrer par catégorie">
       <button type="button" class="chip" data-cat="" aria-pressed="true"><i></i>Toutes</button>
       ${used.map((c) => `<button type="button" class="chip" data-cat="${c}" aria-pressed="false" style="--cat:${CATS[c].color}"><i></i>${CATS[c].plural}</button>`).join("\n      ")}
@@ -341,7 +336,7 @@ function homePage() {
 function shoppingPage() {
   const body = `
 <main class="page narrow">
-  <nav class="top no-print">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a><a href="/ensemble" class="with-icon">${ICON.clock}<span><span class="long">Cuisiner </span>ensemble</span></a></nav>
+  ${topNav("courses")}
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Mode courses</p>
@@ -380,7 +375,6 @@ function shoppingPage() {
 function togetherPage() {
   const data = {
     site: [SITE, SUBTITLE],
-    icone: CATS.plat.icon,
     recettes: recipes.map((r) => ({
       slug: r.slug,
       titre: r.titre,
@@ -406,7 +400,7 @@ const notFoundPage = () =>
     name: "introuvable",
     body: `
 <main class="page narrow">
-  <nav class="top">${brand(false)}</nav>
+  ${topNav()}
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Erreur 404</p>
@@ -426,7 +420,7 @@ const timerTestPage = () =>
     name: "test",
     body: `
 <main class="page narrow">
-  <nav class="top">${brand()}<a href="/">← <span class="long">Toutes les </span>recettes</a></nav>
+  ${topNav()}
   <div class="rule ink"></div>
   <header class="courses-head">
     <p class="kicker ink">Test</p>
