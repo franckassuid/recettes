@@ -281,7 +281,7 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 10px; bord
   .head-text > .stamp { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; padding: 4pt 9pt; }
   .stamp b { font-size: 9pt; }
   .stamp span { font-size: 7pt; }
-  .photo { max-width: 52mm; }
+  .photo { max-width: 42mm; }
   .meta { padding: 5pt 0; gap: 5pt 20pt; }
   .cell.portions { flex: 2 1 150pt; }
   .lab, .field { font-size: 7pt; }

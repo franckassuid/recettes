@@ -10,6 +10,11 @@ temps:
   repos: 2 h minimum
 regime: vegetarien
 etiquettes: [Recette de famille, Grande tablée]
+photo: stock-mousse-au-chocolat.webp
+photo_source:
+  auteur: "American Heritage Chocolate"
+  banque: Unsplash
+  page: https://unsplash.com/photos/brown-chocolate-on-white-ceramic-bowl-RQ4TXxFaaZc
 
 ingredients:
   - { q: 750, u: g, nom: chocolat noir, note: 3 × 250 g, rayon: epicerie }

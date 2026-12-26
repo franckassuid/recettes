@@ -11,6 +11,11 @@ temps:
 regime: vegan
 etiquettes: [Recette de famille, Grande tablée]
 materiel: [saladier, second récipient]
+photo: stock-semoule-moyenne.webp
+photo_source:
+  auteur: "0xk"
+  banque: Unsplash
+  page: https://unsplash.com/photos/a-bowl-with-a-spoon-inside-of-it-WB6PPYa3Eeo
 
 ingredients:
   - { q: 730, u: g, nom: semoule moyenne, rayon: epicerie }

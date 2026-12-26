@@ -9,6 +9,11 @@ portions: { nombre: 10, unite: personnes }
 regime: vegan
 etiquettes: [Recette de famille, Grande tablée, Four]
 materiel: [four, poêle avec couvercle]
+photo: stock-salade-de-poivrons.webp
+photo_source:
+  auteur: "Edward Howell"
+  banque: Unsplash
+  page: https://unsplash.com/photos/red-chili-on-white-ceramic-plate-hhOhPHnnKZQ
 
 ingredients:
   - { q: 4, nom: poivrons, sing: poivron, rayon: fruits-legumes }

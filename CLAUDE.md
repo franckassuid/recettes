@@ -143,6 +143,22 @@ Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
   `assets/admin/` au build. Changer de version = changer ce numéro, puis retester un
   enregistrement en local.
 
+## Photos
+
+- La photo de Franck d'abord (envoyée par `/admin`). Recette sans photo : chercher une photo
+  **libre** sur Unsplash ou Pexels (jamais ailleurs : blogs, Marmiton, Instagram), et ne la
+  garder que si elle ressemble vraiment au plat. Sinon le dessin de la catégorie reste.
+- Une photo de banque d'images s'appelle `photos/stock-<slug>.webp` (1600 px max, WebP) et la
+  recette dit d'où elle vient :
+  ```yaml
+  photo: stock-ramen-japonais.webp
+  photo_source: { auteur: "Viktor Ritsvall", banque: Unsplash, page: "https://unsplash.com/photos/…" }
+  ```
+  La fiche affiche « Photo d'illustration : auteur, banque ». Le jour où Franck met sa propre
+  photo, le crédit disparaît tout seul (le fichier ne commence plus par `stock-`).
+- Sans photo ressemblante à ce jour : pkaïla, makroud, cigares aux amandes, couscous au beurre,
+  crumble salé au butternut, shiratama dango.
+
 ## Règles de contenu
 
 - Fidélité à la source : ne jamais compléter une quantité floue. « Un peu de harissa » reste

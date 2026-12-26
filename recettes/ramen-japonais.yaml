@@ -9,6 +9,11 @@ temps:
   repos: 12 h (marinade des œufs)
 etiquettes: [Grande tablée, À lancer la veille]
 materiel: [grande marmite, casserole, poêle ou wok]
+photo: stock-ramen-japonais.webp
+photo_source:
+  auteur: "Viktor Ritsvall"
+  banque: Unsplash
+  page: https://unsplash.com/photos/a-bowl-of-ramen-with-eggs-and-green-onions-dkMNiNrvYiA
 
 ingredients:
   - groupe: Le bouillon

@@ -59,11 +59,12 @@ const drawing = (cat, size) => draw(cat.icon, size);
 // --- Recipes ------------------------------------------------------------------
 // Every key a recipe file may use. Anything else stops the build with a clear message.
 const KEYS = {
-  recette: ["titre", "categorie", "accroche", "origine", "signature", "de_qui", "source", "portions", "temps", "difficulte", "testee", "regime", "etiquettes", "materiel", "photo", "ingredients", "mise_en_place", "etapes", "notes", "variantes"],
+  recette: ["titre", "categorie", "accroche", "origine", "signature", "de_qui", "source", "portions", "temps", "difficulte", "testee", "regime", "etiquettes", "materiel", "photo", "photo_source", "ingredients", "mise_en_place", "etapes", "notes", "variantes"],
   portions: ["nombre", "unite", "environ", "singulier", "pluriel"],
   temps: ["preparation", "cuisson", "repos", "total"],
   ingredient: ["q", "q2", "u", "nom", "sing", "note", "texte", "environ", "rayon", "cle", "courses"],
   groupe: ["groupe", "liste"],
+  photo_source: ["auteur", "banque", "page"],
   etape: ["texte", "actif", "attente", "estime", "pendant", "minuteur"],
 };
 const DIFFICULTES = ["Facile", "Moyenne", "Technique"];
@@ -135,6 +136,13 @@ function loadRecipe(file) {
   const photo = d.photo ? path.basename(String(d.photo)) : ""; // "/photos/x.webp" (admin) or "x.jpg" (by hand)
   if (photo && !fs.existsSync(path.join(ROOT, "photos", photo))) fail(`photo introuvable : photos/${photo}`);
 
+  // A photo taken from a free image bank is named stock-….webp and says where it comes from.
+  // The credit goes away by itself the day Franck puts his own photo in its place.
+  if (d.photo_source) checkKeys(d.photo_source, "photo_source", "photo_source");
+  const stock = photo.startsWith("stock-");
+  if (stock && !(d.photo_source?.auteur && d.photo_source?.banque)) fail("une photo de banque d'images (stock-…) a besoin de photo_source : auteur, banque, page");
+  const credit = stock ? `Photo d’illustration : ${d.photo_source.auteur}, ${d.photo_source.banque}` : "";
+
   const regime = list(d.regime).flatMap((r) => REGIMES[r] || fail(`regime inconnu « ${r} » (vegan, vegetarien)`));
   return {
     slug,
@@ -159,6 +167,7 @@ function loadRecipe(file) {
     notes: list(d.notes),
     variantes: list(d.variantes),
     photo,
+    credit,
   };
 }
 
@@ -232,7 +241,7 @@ function recipePage(r) {
     etapes: r.etapes,
     notes: r.notes,
     variantes: r.variantes,
-    pied: [r.de_qui && `De : ${r.de_qui}`, r.source && `Source : ${r.source}`].filter(Boolean).join(" · "),
+    pied: [r.de_qui && `De : ${r.de_qui}`, r.source && `Source : ${r.source}`, r.credit].filter(Boolean).join(" · "),
   });
   return page({
     title: `${r.titre} — ${SITE}`,
@@ -532,7 +541,7 @@ const adminConfig = () => {
           choice("regime", "Régime", [{ value: "vegetarien", label: "Végétarien" }, { value: "vegan", label: "Vegan" }], false),
           { name: "testee", label: "Testée", widget: "boolean", required: false, hint: "Coché : « Testée ». Décoché : « À essayer »." },
           { name: "etiquettes", label: "Étiquettes", widget: "list", required: false, hint: "Ex. : Grande tablée, Cocotte-minute" },
-          ...kept("materiel", "ingredients", "mise_en_place", "etapes", "notes", "variantes"),
+          ...kept("photo_source", "materiel", "ingredients", "mise_en_place", "etapes", "notes", "variantes"),
         ],
       },
     ],
