@@ -14,6 +14,23 @@ page écrite à la main, c'est un fichier de données. Un seul gabarit fabrique 
 L'accueil, les filtres, la liste de courses et le mode cuisine se mettent à jour tout seuls.
 Ne jamais écrire de HTML à la main dans ce dépôt.
 
+## Les pages
+
+- `/` — **Accueil** : « Qu'est-ce qu'on mange ? ». L'idée du jour (la même toute la journée,
+  « Une autre idée » en tire une au sort), « Ma liste » quand elle n'est pas vide, puis des
+  entrées vers les recettes : par catégorie (tuiles) et par envie (régimes, puis les six
+  étiquettes les plus utilisées). Franck ne voulait pas ouvrir sur une recherche et des filtres.
+- `/recettes` — **toutes les recettes**, par catégorie. Recherche et filtres sont derrière la
+  loupe ; refermée, sa pastille dit combien de filtres sont actifs. Les raccourcis de l'accueil
+  y arrivent filtrés : `/recettes#cat=dessert`, `/recettes#Étiquettes=Grande%20tablée`.
+- `/<slug>` une recette, `/ensemble` ma liste et les menus, `/courses` la liste de courses.
+
+Navigation (`site/fiche.js`) : sur téléphone, quatre onglets en bas de l'écran (`tabBar()` :
+Accueil, Recettes, Ensemble avec le compteur de « ma liste », Courses), écrits une fois par
+page par le build ; la bande du haut ne garde que le logo. Sur ordinateur, pas d'onglets :
+les liens sont dans la bande du haut (`topNav()`). Les minuteurs se posent juste au-dessus
+des onglets ; la place en bas de page est réservée en CSS (`--tabs-h`, `--minuteurs-h`).
+
 ## Format d'une recette
 
 ```yaml
@@ -70,7 +87,7 @@ ne voit pas un titre trop gros ni deux mots collés.
 
 ## Cuisiner ensemble
 
-« Ma liste » : un bouton + sur chaque recette de l'accueil l'ajoute à la sélection (la même que
+« Ma liste » : un bouton + sur chaque recette de `/recettes` l'ajoute à la sélection (la même que
 la liste de courses) et un compteur s'affiche sur l'onglet « Ensemble ». `/ensemble` montre
 cette liste : on retire ou ajoute un plat, on règle les portions de chacun, puis « Générer mon
 mix » (3 s d'animation, voulue par Franck) ouvre le menu. Les plats
@@ -159,10 +176,9 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
   l'orange profond `#B73508` : le signature est trop clair pour rester lisible.
 - Champs, boutons et encadrés sont blancs (`--card`) pour ressortir sur la crème.
 - Une couleur par catégorie est gardée (titres de section, tampons, numéros d'étape).
-- La bande du haut est la même sur toutes les pages (`topNav()` dans `site/fiche.js`) : le
-  logo, puis Recettes, Ensemble (avec le compteur de « ma liste ») et Courses. Libellés longs
-  seulement sur grand écran ; sur téléphone, le symbole seul hors de l'accueil, sans pictogrammes.
-  Piège : dans un lien en `flex`, un texte nu perd ses espaces. Toujours l'entourer d'un `<span>`.
+- Bande du haut et onglets : voir « Les pages ». Libellés longs (« Toutes les recettes »)
+  seulement sur grand écran. Piège : dans un lien en `flex`, un texte nu perd ses espaces.
+  Toujours l'entourer d'un `<span>`.
 - Recette sans photo : la mascotte (`mascot`), plus les dessins de catégorie.
 - À l'impression, le papier reste blanc.
 
@@ -175,12 +191,13 @@ où il se passe quelque chose, sans faire attendre.
 
 - **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : écran d'ouverture
   du carnet, une fois par visite (1,5 s, par-dessus la page qui se prépare) ; « Générer mon
-  mix » ; listes vides, page introuvable ; trois fois au chargement d'une fiche sans photo.
+  mix » ; tirage d'« Une autre idée » sur l'accueil ; listes vides, page introuvable ; trois
+  fois au chargement d'une fiche sans photo.
 - **Le tour de cuisine** (un anneau autour des deux) : sur chaque minuteur. L'anneau n'y
   tourne pas, il se vide avec le temps qui reste ; à la fin, les deux sautent jusqu'au « OK ».
 - **Bon appétit !** (le symbole apparaît, puis le nom) : page de mot de passe, et après la
   dernière étape du mode cuisine (se ferme seul au bout de 3 s).
-- **Un coup de cœur** (rebond et quatre étincelles) : le + de l'accueil. Le même rebond sur
+- **Un coup de cœur** (rebond et quatre étincelles) : le + de la liste des recettes. Le même rebond sur
   le compteur de « ma liste » et sur un bouton de minuteur qu'on lance.
 
 Non utilisées : On mijote et On prépare… (indicateurs d'attente, le carnet n'en a pas).

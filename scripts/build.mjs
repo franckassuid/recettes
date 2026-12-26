@@ -330,7 +330,7 @@ function recipesPage() {
     <h1>Toutes les recettes</h1>
     <span class="home-side">
       <span id="count">${plural(recipes.length, "recette", "recettes")}</span>
-      <button type="button" id="loupe" class="round" aria-expanded="false" aria-controls="tools" aria-label="Chercher et filtrer">${ICON.search}<span class="badge" id="loupe-n" hidden></span></button>
+      <button type="button" id="loupe" class="round" aria-expanded="false" aria-controls="tools">${ICON.search}<span class="sr-only">Chercher et filtrer</span><span class="badge" id="loupe-n" hidden></span><span class="sr-only" id="loupe-t"></span></button>
     </span>
   </header>
 

@@ -325,6 +325,7 @@ function recettes() {
     $("#empty").hidden = shown > 0;
     $("#loupe-n").textContent = picked;
     $("#loupe-n").hidden = picked === 0;
+    $("#loupe-t").textContent = picked ? (picked > 1 ? " filtres actifs" : " filtre actif") : ""; // read after the number
     $("#clear").hidden = picked === 0;
   };
   const pickCat = (value) => {
@@ -362,13 +363,17 @@ function recettes() {
   });
 
   // Coming from the home page: /recettes#cat=dessert, /recettes#Étiquettes=Grande%20tablée
-  const [key, value] = location.hash.slice(1).split("=").map((s) => decodeURIComponent(s || ""));
-  const chip = key === "cat" ? $$(".chips .chip").find((b) => b.dataset.cat === value && value) : $$("#panel .chip").find((b) => b.dataset.group === key && b.dataset.value === value);
-  if (chip) {
+  const fromAddress = () => {
+    const [key, value] = location.hash.slice(1).split("=").map((s) => decodeURIComponent(s || ""));
+    const chip = key === "cat" ? $$(".chips .chip").find((b) => b.dataset.cat === value && value) : $$("#panel .chip").find((b) => b.dataset.group === key && b.dataset.value === value);
+    if (!chip) return;
+    $("#clear").click();
     open(true, false);
     chip.click();
     history.replaceState(null, "", location.pathname); // a reload or a tap on "Recettes" shows them all again
-  }
+  };
+  addEventListener("hashchange", fromAddress);
+  fromAddress();
 }
 
 // --- Shared by the shopping list and the "cook together" page ---------------------
