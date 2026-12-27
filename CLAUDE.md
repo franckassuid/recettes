@@ -174,10 +174,29 @@ Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'
 
 ## Partager
 
-Le bouton de partage d'une fiche ou d'un menu ouvre la feuille de partage du téléphone
-(WhatsApp, Messages, mail…) avec le titre et l'adresse de la page ; sans feuille de partage
-(ordinateur), l'adresse est copiée. Celui qui reçoit le lien a besoin du mot de passe du carnet.
-Envoyer le PDF lui-même demanderait de fabriquer le fichier dans le navigateur : pas fait.
+Le bouton de partage d'une fiche ou d'un menu envoie **le PDF de la recette**, aux portions
+affichées, par la feuille de partage du téléphone (WhatsApp, Messages, mail…). Sur ordinateur,
+où un fichier ne se partage pas, il est téléchargé. Celui qui le reçoit n'a besoin de rien :
+ni du carnet, ni du mot de passe.
+
+- Le fichier est fabriqué dans le navigateur, au moment du geste (`site/pdf.js`, `makePdf()`),
+  avec pdf-lib et fontkit (`node_modules`, versions exactes dans `package.json`) et quatre
+  polices à graisse fixe (`site/pdf/*.ttf` : Fraunces 400 et 600, Figtree 400 et 700, licence
+  OFL). Le build les copie dans `/assets/v/<empreinte>/pdf/` et les compte dans l'empreinte.
+  Rien n'est chargé tant qu'on ne partage pas (1,3 Mo avant compression) ; ensuite le
+  navigateur les garde.
+- Sa mise en page est écrite à la main dans `makePdf()` : elle ne suit pas `site/style.css`.
+  Une retouche de la fiche qui doit se voir dans le PDF se refait là. `/courses` et
+  « Exporter en PDF » (pied de fiche) passent toujours par l'impression du navigateur.
+- Les polices du PDF n'ont que les lettres latines : `≈` s'écrit « env. », `⅓` « 1/3 » ; un
+  caractère inconnu devient « ? » au lieu de faire échouer le fichier. Les polices variables
+  du site (woff2) ne s'intègrent pas dans un PDF : ne pas essayer de les réutiliser.
+- Une photo WebP est convertie en JPEG dans le navigateur (un PDF n'accepte que JPEG et PNG).
+- Un navigateur n'ouvre la feuille de partage que juste après un appui. La première fois, sur
+  une connexion lente, charger la bibliothèque peut durer plus longtemps : le bouton devient
+  alors « Envoyer le PDF » et un second appui l'envoie tout de suite. Si le PDF ne peut pas
+  être fabriqué, c'est l'adresse de la page qui part.
+- Seul `site/` est en clair sur le serveur : le PDF, lui, n'existe que sur l'appareil.
 
 ## Minuteurs
 

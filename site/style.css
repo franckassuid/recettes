@@ -152,7 +152,16 @@ body { padding-bottom: var(--minuteurs-h, 0px); }  /* room for the running timer
 .actions.go .btn.primary { white-space: nowrap; }
 /* A very narrow phone: the + keeps its place, without its name */
 @media (max-width: 359px) { .row-add.labelled span { display: none; } .actions.go .row-add.labelled { width: 50px; padding: 0; justify-content: center; } }
-.round.copied { background: var(--blank); }
+/* The share button while the PDF is being made, then when it waits for a second tap */
+.round[aria-busy="true"] { cursor: progress; }
+.round[aria-busy="true"] svg { animation: share-wait .8s ease-in-out infinite alternate; }
+@keyframes share-wait { from { opacity: .25; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
+.actions.go .round.ready { width: auto; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px; border-color: var(--brand-deep); background: var(--brand-deep); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.share-label:empty { display: none; }
+/* "Envoyer le PDF" takes a line of its own: three buttons with words do not fit a phone */
+.actions.go:has(.round.ready) { flex-wrap: wrap; }
+.actions.go .round.ready { flex: 1 1 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .round[aria-busy="true"] svg { animation: none; opacity: .5; } }
 .menu .actions.go { flex-wrap: wrap; }
 @media (min-width: 760px) { .actions.go { flex: 0 1 auto; } .actions.go .btn.primary { flex: 0 0 auto; padding: 0 32px; } }
 .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-top: 4px; }

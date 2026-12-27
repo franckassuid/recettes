@@ -61,21 +61,50 @@ const wireAdds = (portionsOf = (b) => Number(b.dataset.n)) => {
   showAdds();
 };
 
-// Sends the address of the page through the share sheet of the phone (WhatsApp, Messages,
-// mail…). Where there is no share sheet, the address is copied instead.
-const wireShare = (title) => {
+// Sends the recipe as a PDF through the share sheet of the phone (WhatsApp, Messages, mail…).
+// The file is made here, in the browser, at that moment (site/pdf.js, loaded on demand), at
+// the portions shown. On a computer, where files cannot be shared, it is downloaded.
+const wireShare = (data, portions) => {
   const b = $("#share");
   if (!b) return;
   b.hidden = false;
+  let made = null; // { key, file }: made once per number of portions
+  const send = async (file) => {
+    if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: data.titre });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+  };
+  const ready = (on) => {
+    b.classList.toggle("ready", on);
+    $(".share-label", b).textContent = on ? "Envoyer le PDF" : "";
+  };
   b.addEventListener("click", async () => {
-    const what = { title, text: title, url: location.href };
+    if (b.getAttribute("aria-busy") === "true") return;
+    const key = String(portions());
     try {
-      if (navigator.share) return await navigator.share(what);
-      await navigator.clipboard.writeText(location.href);
-      b.title = "Adresse copiée";
-      b.classList.add("copied");
-      setTimeout(() => b.classList.remove("copied"), 1600);
-    } catch {} // the share sheet was closed: nothing to do
+      if (made?.key !== key) {
+        b.setAttribute("aria-busy", "true");
+        const { recipeFile } = await import("./pdf.js");
+        made = { key, file: await recipeFile(data, portions()) };
+      }
+      b.removeAttribute("aria-busy");
+      await send(made.file);
+      ready(false);
+    } catch (err) {
+      b.removeAttribute("aria-busy");
+      if (err?.name === "AbortError") return ready(false); // the share sheet was closed
+      // A browser only opens the share sheet right after a tap. The first time, fetching the
+      // library can take longer than that: the file is ready, a second tap sends it at once.
+      if (err?.name === "NotAllowedError" && made?.key === key) return ready(true);
+      // The PDF could not be made: the address of the page goes instead
+      try {
+        if (navigator.share) await navigator.share({ title: data.titre, url: location.href });
+        else await navigator.clipboard.writeText(location.href);
+      } catch {}
+    }
   });
 };
 
@@ -142,7 +171,7 @@ function initFiche(data) {
 
   renderPortions();
   wireAdds(() => n); // a recipe joins my list at the portions shown here
-  wireShare(data.menu ? "Menu : " + data.titre : data.titre);
+  wireShare(data, () => n);
 
   // Cooking mode: a native <dialog>, so focus stays inside and Escape closes it
   const el = $("#cuisine");

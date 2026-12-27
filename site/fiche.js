@@ -164,7 +164,7 @@ export function ficheHtml(v) {
           ? `<button type="button" id="now" class="btn">${ICON.clock}Je commence maintenant</button>`
           : `<button type="button" id="list-add" class="row-add labelled" data-add="${esc(v.slug)}" aria-pressed="false" aria-label="Ajouter ${esc(v.titre)} à ma liste" title="Ajouter à ma liste"><span>Ma liste</span></button>`
       }
-      <button type="button" id="share" class="round" aria-label="Partager" title="Partager" hidden>${ICON.share}</button>
+      <button type="button" id="share" class="round" aria-label="Envoyer le PDF" title="Envoyer le PDF" hidden>${ICON.share}<span class="share-label"></span></button>
     </div>
   </section>
 

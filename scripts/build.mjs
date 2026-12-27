@@ -26,7 +26,21 @@ const STAGE = path.join(ROOT, CLEAR ? "apercu" : ".stage");
 // address. Pages then open in one request instead of eight (see vercel.json for the headers).
 const SITE_DIR = path.join(ROOT, "site");
 const CODE = fs.readdirSync(SITE_DIR).filter((f) => /\.(css|js)$/.test(f)).sort();
-const VERSION = crypto.createHash("sha1").update(CODE.map((f) => f + "\0" + fs.readFileSync(path.join(SITE_DIR, f), "utf8")).join("\0")).digest("hex").slice(0, 10);
+// The PDF of a recipe is made in the browser (site/pdf.js) with pdf-lib, fontkit and four
+// fonts. They are served beside the scripts, under the same imprint, so they count in it.
+const PDF_DIR = path.join(SITE_DIR, "pdf");
+const PDF_FONTS = fs.readdirSync(PDF_DIR).filter((f) => f.endsWith(".ttf")).sort();
+const PDF_LIBS = [
+  ["pdf-lib.js", path.join(ROOT, "node_modules", "pdf-lib", "dist", "pdf-lib.esm.min.js")],
+  ["fontkit.js", path.join(ROOT, "node_modules", "@pdf-lib", "fontkit", "dist", "fontkit.umd.min.js")],
+];
+const VERSION = crypto
+  .createHash("sha1")
+  .update(CODE.map((f) => f + "\0" + fs.readFileSync(path.join(SITE_DIR, f), "utf8")).join("\0"))
+  .update(PDF_FONTS.map((f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(PDF_DIR, f))).digest("hex")).join("\0"))
+  .update(PDF_LIBS.map(([, src]) => String(fs.statSync(src).size)).join("\0"))
+  .digest("hex")
+  .slice(0, 10);
 const A = `/assets/v/${VERSION}`;
 const SITE = "Laulau Kikitchen"; // the brand (logo and colours: site/branding/, from the brand kit)
 const SUBTITLE = "Carnet de recettes";
@@ -243,7 +257,7 @@ ${data ? `<script type="application/json" id="data">${json(data)}</script>
 // --- Recipe page ----------------------------------------------------------------
 function recipePage(r) {
   const cat = CATS[r.cat];
-  const body = ficheHtml({
+  const view = {
     site: [SITE, SUBTITLE],
     slug: r.slug,
     page: "recettes",
@@ -270,13 +284,19 @@ function recipePage(r) {
     notes: r.notes,
     variantes: r.variantes,
     pied: [r.de_qui && `De : ${r.de_qui}`, r.source && `Source : ${r.source}`, r.credit].filter(Boolean).join(" · "),
-  });
+  };
+  const body = ficheHtml(view);
   return page({
     title: `${r.titre} — ${SITE}`,
     name: "fiche",
     style: `--cat:${cat.color}`,
     body,
-    data: { slug: r.slug, titre: r.titre, portions: r.portions, groupes: r.groupes, mise_en_place: r.mise_en_place, etapes: r.etapes },
+    data: {
+      slug: r.slug, titre: r.titre, portions: r.portions, groupes: r.groupes, mise_en_place: r.mise_en_place, etapes: r.etapes,
+      // what the PDF prints besides (site/pdf.js): made in the browser when the recipe is shared
+      site: [SITE, SUBTITLE], kicker: cat.label, couleur: cat.color, accroche: r.accroche, origine: r.origine, signature: r.signature, photo: r.photo || "",
+      meta: view.meta, materiel: r.materiel, notes: r.notes, variantes: r.variantes, pied: view.pied,
+    },
   });
 }
 
@@ -675,9 +695,12 @@ for (const r of recipes) {
 // Styles, scripts and photos are copied as they are (they hold no recipe text).
 // The 404 and admin pages are written in clear: neither holds any recipe.
 const copyAssets = (out) => {
-  fs.cpSync(SITE_DIR, path.join(out, "assets"), { recursive: true, filter: (f) => !(path.dirname(f) === SITE_DIR && CODE.includes(path.basename(f))) });
-  fs.mkdirSync(path.join(out, "assets", "v", VERSION), { recursive: true });
+  fs.cpSync(SITE_DIR, path.join(out, "assets"), { recursive: true, filter: (f) => f !== PDF_DIR && !(path.dirname(f) === SITE_DIR && CODE.includes(path.basename(f))) });
+  fs.mkdirSync(path.join(out, "assets", "v", VERSION, "pdf"), { recursive: true });
   for (const f of CODE) fs.copyFileSync(path.join(SITE_DIR, f), path.join(out, "assets", "v", VERSION, f));
+  for (const f of fs.readdirSync(PDF_DIR)) fs.copyFileSync(path.join(PDF_DIR, f), path.join(out, "assets", "v", VERSION, "pdf", f));
+  // without the line that points to a source map we do not publish
+  for (const [name, src] of PDF_LIBS) fs.writeFileSync(path.join(out, "assets", "v", VERSION, "pdf", name), fs.readFileSync(src, "utf8").replace(/\n?\/\/# sourceMappingURL=.*$/, ""));
   fs.cpSync(path.join(ROOT, "photos"), path.join(out, "photos"), { recursive: true, filter: (f) => !f.endsWith(".gitkeep") });
   // Sveltia CMS comes from node_modules (exact version in package.json), never from a CDN
   const cms = path.join(ROOT, "node_modules", "@sveltia", "cms", "dist");
