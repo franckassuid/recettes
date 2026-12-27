@@ -181,6 +181,9 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
 
 - Fichiers du kit : `site/branding/` (logo horizontal, logo principal, symbole, favicon) et
   `site/icons/` (icônes d'écran d'accueil). Ne pas les redessiner ni les déformer.
+  Les navigateurs gardent ces fichiers un jour et plus : quand un logo change, augmenter le
+  `?v=` de son adresse (`site/fiche.js`, `site/animations.js`, les `preload` du build), sinon
+  l'ancien reste affiché chez ceux qui sont déjà venus (arrivé au changement de nom).
 - Palette, en tête de `site/style.css` : fond crème `#FFF6E7`, texte chocolat `#652705`,
   filets en orange signature `#DA4608`. Sous du texte blanc (boutons, pastilles), toujours
   l'orange profond `#B73508` : le signature est trop clair pour rester lisible.

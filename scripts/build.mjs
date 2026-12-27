@@ -674,8 +674,8 @@ const preload = [
   FONTS,
   `<link rel="preload" href="${A}/style.css" as="style">`,
   ...CODE.filter((f) => f.endsWith(".js")).map((f) => `<link rel="modulepreload" href="${A}/${f}">`),
-  `<link rel="preload" href="/assets/branding/logo-horizontal.svg" as="image">`,
-  `<link rel="preload" href="/assets/branding/logo-typographique.svg" as="image">`,
+  `<link rel="preload" href="/assets/branding/logo-horizontal.svg?v=2" as="image">`,
+  `<link rel="preload" href="/assets/branding/logo-typographique.svg?v=2" as="image">`,
 ].join("\n");
 const TEMPLATE = path.join(os.tmpdir(), `recettes-mot-de-passe-${process.pid}.html`);
 fs.writeFileSync(

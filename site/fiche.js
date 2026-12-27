@@ -20,7 +20,7 @@ export const ICON = {
 
 // The Laulau Kikitchen logo of the top band: a link to the home page
 export const brand = () =>
-  `<a class="brand" href="/" aria-label="Laulau Kikitchen, accueil"><img src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"></a>`;
+  `<a class="brand" href="/" aria-label="Laulau Kikitchen, accueil"><img src="/assets/branding/logo-horizontal.svg?v=2" alt="" width="147" height="54"></a>`;
 
 // The places of the notebook. `current` is where we are ("accueil", "recettes", "ensemble",
 // "courses" or nothing); a recipe page counts as "recettes".

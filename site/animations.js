@@ -9,7 +9,9 @@ export const mark = "<svg class=\"lk-mark\" viewBox=\"0 0 130 130\" aria-hidden=
 // "Laulau Kikitchen", drawn: the kit's logo-typographique.svg, the very path its components
 // carry inline. As a file it is fetched once instead of travelling inside every page.
 // Decorative here: the page says the name in text.
-export const wordmark = `<img class="lk-wordmark" src="/assets/branding/logo-typographique.svg" alt="" width="350" height="177">`;
+// ?v=2: browsers keep the logo files for a day and more. The number goes up when the file
+// changes (the lettering became "Kikitchen"), so that nobody keeps seeing the old one.
+export const wordmark = `<img class="lk-wordmark" src="/assets/branding/logo-typographique.svg?v=2" alt="" width="350" height="177">`;
 
 // "Les amoureux": the fork and the spoon lean towards each other, the heart beats.
 // The opening screen of the notebook, and "Générer mon mix".
