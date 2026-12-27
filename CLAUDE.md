@@ -32,14 +32,34 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
   carte est le lien ; le + de « ma liste » est posé sur la couverture (page des recettes).
   Franck trouvait que les filtres prenaient trop de place et que la liste ne donnait pas envie
   de cliquer : ne pas remettre de filtres visibles ni de liste sans images.
-- `/<slug>` une recette, `/ensemble` ma liste et les menus, `/courses` la liste de courses
-  (les plats de ma liste, leurs portions, puis les ingrédients par rayon).
+- `/<slug>` — **une recette**. Ce qui sert à cuisiner d'abord : titre, portions et temps, puis
+  une seule ligne de boutons (« Mode cuisine », « + Ma liste », partager), puis les
+  ingrédients, visibles dès le premier écran d'un téléphone. Les étiquettes et « Exporter en
+  PDF » sont au pied de la page. Ne pas rempiler de boutons ni d'étiquettes au-dessus des
+  ingrédients.
+- `/liste` — **Ma liste** : les plats choisis (photo, portions, croix pour retirer), puis
+  « Liste de courses » et « Cuisiner ». Voir « Ma liste ».
+- `/courses` — la liste de courses de ma liste, `/ensemble#a+b` — le menu de plusieurs plats.
+  On y arrive depuis Ma liste ; les deux comptent pour l'onglet « Ma liste ».
 
-Navigation (`site/fiche.js`) : sur téléphone, quatre onglets en bas de l'écran (`tabBar()` :
-Accueil, Recettes, Ensemble avec le compteur de « ma liste », Courses), écrits une fois par
-page par le build ; la bande du haut ne garde que le logo. Sur ordinateur, pas d'onglets :
-les liens sont dans la bande du haut (`topNav()`). Les minuteurs se posent juste au-dessus
-des onglets ; la place en bas de page est réservée en CSS (`--tabs-h`, `--minuteurs-h`).
+Navigation (`site/fiche.js`, `PLACES`) : trois endroits, **Accueil, Recettes, Ma liste**. Sur
+téléphone, trois onglets en bas de l'écran (`tabBar()`), écrits une fois par page par le build ;
+la bande du haut ne garde que le logo. Sur ordinateur, pas d'onglets : les trois liens sont
+dans la bande du haut (`topNav()`), en lettres normales. Le compteur de plats est sur « Ma
+liste ». Les minuteurs se posent juste au-dessus des onglets ; la place en bas de page est
+réservée en CSS (`--tabs-h`, `--minuteurs-h`).
+
+Franck a d'abord eu quatre onglets (Courses et Ensemble séparés) et trouvait le carnet « pas
+assez simple ni instinctif » : une seule liste portait trois noms et remplissait deux onglets.
+Règles qui en sortent, à tenir :
+
+- **Un seul nom : « ma liste ».** Jamais « mix », « panier de plats », « plats au menu »,
+  « ajouter aux courses ». Le résultat de plusieurs plats s'appelle un **menu**.
+- **Un seul geste pour ajouter : le +.** Sur une carte (accueil, recettes) comme sur une fiche,
+  il ajoute ou retire, reste sur la page et montre l'état (`wireAdds()` dans `site/app.js`).
+  Aucune autre page ne propose d'ajouter un plat.
+- **Un seul plat ne fait pas un menu** : « Cuisiner » ouvre sa recette, aux portions de la
+  liste (`/pkaila#p=12`). L'animation de 3 s est réservée à deux plats et plus.
 
 ## Format d'une recette
 
@@ -95,21 +115,32 @@ Il nomme le fichier et le champ, et rien n'est publié. Toujours lancer `npm run
 téléphone et sur ordinateur, y compris un menu de 3 plats ou plus : un test automatique
 ne voit pas un titre trop gros ni deux mots collés.
 
+## Ma liste
+
+La sélection de plats (`localStorage["courses.plats"]`, slug → portions) se remplit avec les +.
+`/liste` la montre : on retire un plat, on règle les portions de chacun, on la vide. Deux
+suites possibles :
+
+- **Liste de courses** (`/courses`) : les ingrédients de tous les plats, additionnés, rayon par
+  rayon. La liste commence tout de suite (une ligne « Pour : … » rappelle les plats) ; un
+  article coché descend dans « Dans le panier », en bas.
+- **Cuisiner** : un plat → sa recette ; plusieurs → « Cuisiner les n plats ensemble », 3 s
+  d'animation (voulue par Franck), puis le menu (`/ensemble#a+b`). Pendant l'animation, les
+  trois phrases tiennent chacune sur une ligne, de longueur voisine : une phrase qui passe à
+  la ligne fait sauter le logo.
+
+Liste vide : la page dit à quoi elle sert et renvoie vers les recettes. `/ensemble` sans plat
+renvoie sur `/liste`.
+
 ## Cuisiner ensemble
 
-« Ma liste » : un bouton + sur chaque recette de `/recettes` l'ajoute à la sélection (la même que
-la liste de courses) et un compteur s'affiche sur l'onglet « Ensemble ». `/ensemble` montre
-cette liste : on retire un plat, on règle les portions de chacun, puis « Générer mon
-mix » (3 s d'animation, voulue par Franck) ouvre le menu. On n'ajoute un plat que depuis les
-recettes : ni `/ensemble` ni `/courses` ne proposent de liste « Ajouter un plat » (Franck l'a
-fait retirer). Liste vide : la page dit à quoi elle sert, qu'il n'y a rien pour l'instant, et
-renvoie vers les recettes. Pendant le mix, les trois phrases tiennent chacune sur une ligne,
-de longueur voisine : une phrase qui passe à la ligne fait sauter le logo. Les plats
+Les plats d'un menu
 deviennent **une fiche comme les autres**, dessinée dans le navigateur avec le même gabarit
 (`site/fiche.js`) : en titre un plat par ligne (plus petit qu'un titre de recette, sinon trois
 noms remplissent l'écran), portions de chaque plat dans les pastilles, ingrédients de chaque plat, « Avant de
 commencer » trié par ingrédient avec le total à sortir, étapes de tous les plats dans l'ordre
-où les faire, mode cuisine, PDF. Rien n'est enregistré : n'importe quelle combinaison marche,
+où les faire, mode cuisine, PDF. Pas de tampon sur un menu ; ses repères sont « À table à »,
+« Je commence », « Durée ». Rien n'est enregistré : n'importe quelle combinaison marche,
 et l'adresse `/ensemble#pkaila+salade-de-poivrons` rouvre le même menu.
 
 Le calcul est dans `site/planning.js` : il part de l'heure du repas, place chaque étape le plus
@@ -141,6 +172,13 @@ Une recette n'apparaît dans ce mode que si elle est minutée : chaque étape s'
   les corrige au fil de ses essais. Toute nouvelle recette doit l'être aussi, sinon elle
   reste hors du mix (la page le dit).
 
+## Partager
+
+Le bouton de partage d'une fiche ou d'un menu ouvre la feuille de partage du téléphone
+(WhatsApp, Messages, mail…) avec le titre et l'adresse de la page ; sans feuille de partage
+(ordinateur), l'adresse est copiée. Celui qui reçoit le lien a besoin du mot de passe du carnet.
+Envoyer le PDF lui-même demanderait de fabriquer le fichier dans le navigateur : pas fait.
+
 ## Minuteurs
 
 Chaque étape propose ses minuteurs, sur la fiche et en mode cuisine (`site/minuteurs.js`) :
@@ -148,6 +186,11 @@ la durée `attente` d'une étape minutée, sinon les durées lues dans son texte
 « 5 à 10 min », « 1 h 30 »). Le minuteur porte le nom `minuteur` de l'étape, à défaut
 « Titre · étape n ». Les minuteurs en cours s'affichent en bas de toutes les pages du carnet
 et survivent à un changement de page.
+
+Le mode cuisine retient où on en est (`sessionStorage`, clé `coches:<slug>`) : cases cochées,
+onglet, étape, et s'il était ouvert. Si le téléphone recharge la page en pleine recette, il se
+rouvre à la même étape. Tout est oublié à la fermeture de l'onglet ; « Terminer » remet à
+l'étape 1.
 
 Limite à connaître : un site ne peut pas sonner écran éteint. Le carnet garde donc l'écran
 allumé tant qu'un minuteur tourne, et sonne tant qu'il est à l'écran. Créer le minuteur dans
@@ -220,7 +263,7 @@ où il se passe quelque chose, sans faire attendre.
   tourne pas, il se vide avec le temps qui reste ; à la fin, les deux sautent jusqu'au « OK ».
 - **Bon appétit !** (le symbole apparaît, puis le nom) : page de mot de passe, et après la
   dernière étape du mode cuisine (se ferme seul au bout de 3 s).
-- **Un coup de cœur** (rebond et quatre étincelles) : le + de la liste des recettes. Le même rebond sur
+- **Un coup de cœur** (rebond et quatre étincelles) : tous les + (cartes et fiche). Le même rebond sur
   le compteur de « ma liste » et sur un bouton de minuteur qu'on lance.
 
 Petites animations du carnet (fin de `site/style.css`, « Small motion »), ajoutées à la demande

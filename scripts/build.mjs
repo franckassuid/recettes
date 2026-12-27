@@ -233,7 +233,7 @@ ${FONTS}
 <body data-page="${name}"${style ? ` style="${style}"` : ""}>
 <div class="splash no-print" aria-hidden="true">${duo}</div>
 ${body}
-${tabBar({ accueil: "accueil", recettes: "recettes", fiche: "recettes", courses: "courses", ensemble: "ensemble" }[name])}
+${tabBar({ accueil: "accueil", recettes: "recettes", fiche: "recettes", liste: "liste", courses: "liste", ensemble: "liste" }[name])}
 ${data ? `<script type="application/json" id="data">${json(data)}</script>
 <script type="module" src="${A}/app.js"></script>` : `<script type="module">${READY}</script>`}
 </body>
@@ -245,6 +245,8 @@ function recipePage(r) {
   const cat = CATS[r.cat];
   const body = ficheHtml({
     site: [SITE, SUBTITLE],
+    slug: r.slug,
+    page: "recettes",
     kicker: cat.label,
     titre: r.titre,
     accroche: r.accroche,
@@ -382,7 +384,7 @@ function homePage() {
   const rail = (title, href, items) => `
   <section class="rail">
     <div class="rail-head"><h2>${title}</h2><a href="${href}">Tout voir</a></div>
-    <div class="rail-row">${[...items.filter((r) => r.photo), ...items.filter((r) => !r.photo)].slice(0, 8).map((r, i) => cardHtml(r, { i })).join("")}
+    <div class="rail-row">${[...items.filter((r) => r.photo), ...items.filter((r) => !r.photo)].slice(0, 8).map((r, i) => cardHtml(r, { i, add: true })).join("")}
     </div>
   </section>`;
   const body = `
@@ -405,20 +407,16 @@ function homePage() {
 function shoppingPage() {
   const body = `
 <main class="page narrow">
-  ${topNav("courses")}
+  ${topNav("liste")}
   <div class="rule ink"></div>
+  <p class="back no-print"><a href="/liste">${ICON.back}<span>Ma liste</span></a></p>
   <header class="courses-head">
-    <p class="kicker ink">Mode courses</p>
     <h1>Liste de courses</h1>
     <p class="deck no-print" id="summary"></p>
-    <p class="plain print-only" id="for"></p>
+    <p class="plain" id="for"></p>
   </header>
-  <section class="no-print" id="menu">
-    <span class="field">Plats au menu</span>
-    <div id="dishes" class="dishes"></div>
-  </section>
   <div id="aisles"></div>
-  <div class="empty" id="empty" hidden>${duoSeul}<p>Pas encore de recette dans ta liste.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes\u00a0: leurs ingrédients s’additionnent ici, rayon par rayon.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Ta liste est vide.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes\u00a0: leurs ingrédients s’additionnent ici, rayon par rayon.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>
   <div class="actions wide no-print" id="tools">
     <button type="button" id="uncheck" class="btn">Tout décocher</button>
     <button type="button" id="pdf" class="btn">${ICON.download}Liste en PDF</button>
@@ -441,6 +439,33 @@ function shoppingPage() {
 // menu from them: one recipe page, same template as the others, with the ingredients of
 // every dish, what to cut grouped by ingredient, and all the steps on one timeline that
 // ends at the time of the meal (site/planning.js). Nothing is stored: any combination works.
+// --- My list ----------------------------------------------------------------------
+// The dishes picked with the + of a card or of a recipe. From here: the shopping list, or
+// cooking (one dish: its recipe; several: one recipe made of them, see "Cuisiner ensemble").
+function myListPage() {
+  const body = `
+<main class="page narrow">
+  ${topNav("liste")}
+  <div class="rule ink"></div>
+  <header class="courses-head">
+    <h1>Ma liste</h1>
+    <p class="deck" id="summary"></p>
+  </header>
+  <div id="dishes" class="dishes"></div>
+  <p class="later" id="later" hidden></p>
+  <div class="actions wide stack" id="tools">
+    <a class="btn" href="/courses">${ICON.basket}<span>Liste de courses</span></a>
+    <button type="button" id="cook" class="btn primary"></button>
+  </div>
+  <p class="quiet" id="clear-line"><button type="button" id="clear" class="link">Vider ma liste</button></p>
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Ta liste est vide.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes. Ensuite, d’ici, tu fais la liste de courses ou tu cuisines\u00a0: à plusieurs plats, le carnet en fait une seule recette, dans le bon ordre.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>
+</main>`;
+  const data = {
+    recettes: recipes.map((r) => ({ slug: r.slug, titre: r.titre, portions: r.portions, minutee: r.minutee, photo: r.photo || "", couleur: CATS[r.cat].color })),
+  };
+  return page({ title: `Ma liste — ${SITE}`, name: "liste", body, data });
+}
+
 function togetherPage() {
   const data = {
     site: [SITE, SUBTITLE],
@@ -459,7 +484,7 @@ function togetherPage() {
       variantes: r.variantes,
     })),
   };
-  return page({ title: `Cuisiner ensemble — ${SITE}`, name: "ensemble", body: `<div id="fiche"></div>`, data });
+  return page({ title: `Menu — ${SITE}`, name: "ensemble", body: `<div id="fiche"></div>`, data });
 }
 
 // --- Not-found page (holds no recipe text, so it stays unencrypted) --------------------
@@ -639,10 +664,11 @@ for (const d of CLEAR ? [STAGE] : [DIST, STAGE]) fs.rmSync(d, { recursive: true,
 fs.mkdirSync(STAGE, { recursive: true });
 fs.writeFileSync(path.join(STAGE, "index.html"), homePage());
 fs.writeFileSync(path.join(STAGE, "recettes.html"), recipesPage());
+fs.writeFileSync(path.join(STAGE, "liste.html"), myListPage());
 fs.writeFileSync(path.join(STAGE, "courses.html"), shoppingPage());
 fs.writeFileSync(path.join(STAGE, "ensemble.html"), togetherPage());
 for (const r of recipes) {
-  if (["index", "recettes", "courses", "ensemble", "assets", "photos", "404", "admin", "test-minuteur"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
+  if (["index", "recettes", "liste", "courses", "ensemble", "assets", "photos", "404", "admin", "test-minuteur"].includes(r.slug)) throw new Error(`recettes/${r.slug}.yaml : nom de fichier réservé`);
   fs.writeFileSync(path.join(STAGE, `${r.slug}.html`), recipePage(r));
 }
 

@@ -16,19 +16,21 @@ export const ICON = {
   search: svg(`<circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/>`),
   again: svg(`<path d="M16.5 10a6.5 6.5 0 0 1-11.6 4M3.5 10a6.5 6.5 0 0 1 11.6-4"/><path d="M15.5 3v3.2h-3.2M4.5 17v-3.2h3.2"/>`),
   filters: svg(`<path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/>`),
+  share: svg(`<path d="M10 12.5V2.8M6.6 6 10 2.6 13.4 6M6 9.5H4.2v8h11.6v-8H14"/>`),
+  back: svg(`<path d="M12.5 4 6.5 10l6 6"/>`),
 };
 
 // The Laulau Kikitchen logo of the top band: a link to the home page
 export const brand = () =>
   `<a class="brand" href="/" aria-label="Laulau Kikitchen, accueil"><img src="/assets/branding/logo-horizontal.svg?v=2" alt="" width="147" height="54"></a>`;
 
-// The places of the notebook. `current` is where we are ("accueil", "recettes", "ensemble",
-// "courses" or nothing); a recipe page counts as "recettes".
+// The three places of the notebook. `current` is where we are ("accueil", "recettes", "liste" or
+// nothing). A recipe counts as "recettes"; the shopping list and a menu belong to "liste":
+// one list of dishes, one name for it, one counter.
 const PLACES = [
-  ["accueil", "/", "home", "", "Accueil"],
-  ["recettes", "/recettes", "book", "Toutes les", "Recettes"],
-  ["ensemble", "/ensemble", "clock", "Cuisiner", "Ensemble"],
-  ["courses", "/courses", "basket", "Liste de", "Courses"],
+  ["accueil", "/", "home", "Accueil"],
+  ["recettes", "/recettes", "book", "Recettes"],
+  ["liste", "/liste", "basket", "Ma liste"],
 ];
 const count = `<span class="badge menu-count" hidden></span>`; // dishes in my list, filled by app.js
 
@@ -37,16 +39,14 @@ const count = `<span class="badge menu-count" hidden></span>`; // dishes in my l
 export const topNav = (current = "", more = "") => `<nav class="top no-print" aria-label="Carnet">
     ${brand()}
     <span class="top-links">
-      ${PLACES.slice(1)
-        .map(([key, href, icon, long, short]) => `<a href="${href}" class="with-icon"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span><span class="long">${long} </span>${short}</span>${key === "ensemble" ? count : ""}</a>`)
-        .join("\n      ")}
+      ${PLACES.map(([key, href, icon, label]) => `<a href="${href}" class="with-icon"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span>${label}</span>${key === "liste" ? count : ""}</a>`).join("\n      ")}
     </span>
     ${more}
   </nav>`;
 
 // On a phone: tabs at the bottom of the screen, like an app. Written once per page by the build.
 export const tabBar = (current = "") => `<nav class="tabbar no-print" aria-label="Onglets">
-  ${PLACES.map(([key, href, icon, , label]) => `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span>${label}</span>${key === "ensemble" ? count : ""}</a>`).join("\n  ")}
+  ${PLACES.map(([key, href, icon, label]) => `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${ICON[icon]}<span>${label}</span>${key === "liste" ? count : ""}</a>`).join("\n  ")}
 </nav>`;
 
 // 90 -> "1 h 30", 45 -> "45 min", 1.5 -> "1 min 30", 1/3 -> "20 s"
@@ -110,16 +110,19 @@ export function ficheHtml(v) {
     .join("");
 
   const box = (title, items, cls) => (items.length ? `<section class="box ${cls}"><h2>${title}</h2>${items.map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : "");
-  const stamp = v.origine || v.signature ? `<div class="stamp">${v.origine ? `<b>${esc(v.origine)}</b>` : ""}${v.signature ? `<span>${esc(v.signature)}</span>` : ""}</div>` : "";
+  const stamp = !v.menu && (v.origine || v.signature) ? `<div class="stamp">${v.origine ? `<b>${esc(v.origine)}</b>` : ""}${v.signature ? `<span>${esc(v.signature)}</span>` : ""}</div>` : "";
   // A menu lists its dishes, one per line, in a smaller size: three long names must not fill the screen
   const title =
     v.titres?.length > 1
       ? `<h1 class="multi${v.titres.length > 2 ? " many" : ""}">${v.titres.map((t, i) => `<span>${i ? "<i>+</i> " : ""}${esc(t)}</span>`).join(" ")}</h1>`
       : `<h1>${esc(v.titre)}</h1>`;
+  // The labels of a recipe are for finding it, not for cooking it: they sit at the foot of the
+  // page. A menu shows its dishes and their portions at the top.
+  const tags = `<div class="tags">${v.tags.map((t) => (t.href ? `<a href="${esc(t.href)}">${esc(t.texte)}${t.detail ? ` <small>· ${esc(t.detail)}</small>` : ""}</a>` : `<span>${esc(t.texte)}</span>`)).join("")}</div>`;
   const cell = ([label, value, accent]) => `<div class="cell"><span class="lab">${esc(label)}</span><span class="val${accent ? " accent" : ""}">${esc(value)}</span></div>`;
 
   return `
-<main class="page">
+<main class="page${v.menu ? " menu" : ""}">
   ${topNav(v.page)}
   <p class="top print-only"><span>${esc(v.site[0])}</span><span>${esc(v.site[1])}</span></p>
   <div class="rule"></div>
@@ -153,11 +156,15 @@ export function ficheHtml(v) {
   </section>
 
   <section class="bar">
-    <div class="tags">${v.tags.map((t) => (t.href ? `<a href="${esc(t.href)}">${esc(t.texte)}${t.detail ? ` <small>· ${esc(t.detail)}</small>` : ""}</a>` : `<span>${esc(t.texte)}</span>`)).join("")}</div>
-    <div class="actions no-print">
+    ${v.menu ? tags : ""}
+    <div class="actions go no-print">
       <button type="button" id="cuisine-open" class="btn primary">Mode cuisine</button>
-      ${v.menu ? `<button type="button" id="now" class="btn">${ICON.clock}Je commence maintenant</button>` : `<button type="button" id="courses-add" class="btn">${ICON.basket}Ajouter aux courses</button>`}
-      <button type="button" id="pdf" class="btn">${ICON.download}Exporter en PDF</button>
+      ${
+        v.menu
+          ? `<button type="button" id="now" class="btn">${ICON.clock}Je commence maintenant</button>`
+          : `<button type="button" id="list-add" class="row-add labelled" data-add="${esc(v.slug)}" aria-pressed="false" aria-label="Ajouter ${esc(v.titre)} à ma liste" title="Ajouter à ma liste"><span>Ma liste</span></button>`
+      }
+      <button type="button" id="share" class="round" aria-label="Partager" title="Partager" hidden>${ICON.share}</button>
     </div>
   </section>
 
@@ -186,6 +193,10 @@ export function ficheHtml(v) {
     ${box("Notes et astuces", v.notes, "tint")}
     ${box("Variantes", v.variantes, "line")}
   </div>` : ""}
+  <section class="end no-print">
+    ${v.menu ? "" : tags}
+    <button type="button" id="pdf" class="btn">${ICON.download}Exporter en PDF</button>
+  </section>
   ${v.pied ? `<p class="source">${esc(v.pied)}</p>` : ""}
 </main>
 <dialog id="cuisine" class="cuisine" aria-label="Mode cuisine"></dialog>`;

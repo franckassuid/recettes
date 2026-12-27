@@ -1,7 +1,7 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras, topNav } from "./fiche.js";
+import { ficheHtml, stepExtras, ICON } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
 import { duo, duoSeul, reveal, celebrate, pop } from "./animations.js";
 
@@ -33,6 +33,81 @@ const store = {
 // Portions move by 1, by 5 for big batches, by ½ for "1 saladier"
 const stepOf = (base) => (base <= 2 ? 0.5 : base >= 20 && base % 5 === 0 ? 5 : 1);
 
+// --- My list --------------------------------------------------------------------
+// The dishes picked for the shopping list and for cooking: slug -> portions, kept on the device.
+// Every + of the notebook (a card, a recipe) does the same thing: it adds the dish, or takes
+// it away, and stays where it is. portionsOf says for how many, when the page knows.
+const showAdds = () => {
+  const plats = store.get("courses.plats", {});
+  showCount();
+  for (const b of $$(".row-add[data-add]")) {
+    const on = plats[b.dataset.add] != null;
+    b.setAttribute("aria-pressed", on);
+    b.title = on ? "Retirer de ma liste" : "Ajouter à ma liste";
+  }
+};
+const wireAdds = (portionsOf = (b) => Number(b.dataset.n)) => {
+  for (const b of $$(".row-add[data-add]"))
+    b.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const plats = store.get("courses.plats", {});
+      const adding = plats[b.dataset.add] == null;
+      if (adding) plats[b.dataset.add] = portionsOf(b);
+      else delete plats[b.dataset.add];
+      store.set("courses.plats", plats);
+      showAdds();
+      if (adding) celebrate(b);
+    });
+  showAdds();
+};
+
+// Sends the address of the page through the share sheet of the phone (WhatsApp, Messages,
+// mail…). Where there is no share sheet, the address is copied instead.
+const wireShare = (title) => {
+  const b = $("#share");
+  if (!b) return;
+  b.hidden = false;
+  b.addEventListener("click", async () => {
+    const what = { title, text: title, url: location.href };
+    try {
+      if (navigator.share) return await navigator.share(what);
+      await navigator.clipboard.writeText(location.href);
+      b.title = "Adresse copiée";
+      b.classList.add("copied");
+      setTimeout(() => b.classList.remove("copied"), 1600);
+    } catch {} // the share sheet was closed: nothing to do
+  });
+};
+
+// Three seconds of "cooking" before a menu appears: the fork and the spoon of the logo lean
+// towards each other ("Les amoureux", from the brand's animation kit)
+const mixing = (then) => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lines = ["Je sors les ingrédients…", "Je range les étapes…", "Je règle les minuteurs…"];
+  const veil = document.createElement("div");
+  veil.className = "mix";
+  veil.setAttribute("role", "status");
+  veil.innerHTML = `
+      ${duo}
+      <p class="mix-text">${lines[0]}</p>
+      <div class="mix-bar"><i></i></div>`;
+  document.body.append(veil);
+  const total = calm ? 1200 : 3000;
+  // The next line takes the place of the last one, in a box that keeps its size
+  const say = (line) => {
+    const text = $(".mix-text", veil);
+    text.textContent = line;
+    text.classList.remove("swap");
+    void text.offsetWidth;
+    text.classList.add("swap");
+  };
+  lines.slice(1).forEach((line, i) => setTimeout(() => say(line), ((i + 1) * total) / lines.length));
+  setTimeout(() => {
+    then();
+    veil.remove();
+  }, total);
+};
+
 // --- Recipe page ----------------------------------------------------------------
 // The cooking mode that is on screen, for the one listener that outlives a page redraw
 let cooking = null;
@@ -43,7 +118,9 @@ document.addEventListener("visibilitychange", () => document.visibilityState ===
 function initFiche(data) {
   const base = data.portions.nombre;
   const step = stepOf(base);
-  let n = base;
+  // Coming from my list, the address says for how many: /pkaila#p=12
+  const wanted = Number((location.hash.match(/^#p=([\d.]+)$/) || [])[1]);
+  let n = !data.menu && wanted > 0 ? wanted : base;
 
   const renderPortions = () => {
     const factor = n / base;
@@ -63,12 +140,9 @@ function initFiche(data) {
   // The browser's print dialog saves the page as an A4 PDF
   $("#pdf").addEventListener("click", () => window.print());
 
-  $("#courses-add")?.addEventListener("click", () => {
-    const plats = store.get("courses.plats", {});
-    plats[data.slug] = n;
-    store.set("courses.plats", plats);
-    location.href = "/courses";
-  });
+  renderPortions();
+  wireAdds(() => n); // a recipe joins my list at the portions shown here
+  wireShare(data.menu ? "Menu : " + data.titre : data.titre);
 
   // Cooking mode: a native <dialog>, so focus stays inside and Escape closes it
   const el = $("#cuisine");
@@ -154,8 +228,12 @@ function initFiche(data) {
 
   const go = (delta) => {
     const next = state.idx + delta;
-    if (next >= data.etapes.length) return bravo();
+    if (next >= data.etapes.length) {
+      state.idx = 0; // done: next time starts at the beginning
+      return bravo();
+    }
     state.idx = Math.max(0, next);
+    save();
     renderCuisine();
     $(".pane", el).scrollTop = 0;
     $(".pane", el).classList.add(delta < 0 ? "step-back" : "step-next");
@@ -163,17 +241,22 @@ function initFiche(data) {
 
   // "Avant de commencer" on the page and in the cooking mode are the same checklist
   const syncPage = () => $$("[data-prep]").forEach((box) => (box.checked = state.prep.has(Number(box.dataset.prep))));
-  // Ticked boxes survive a reload (phone waking up) and are forgotten when the tab is closed
+  // Ticked boxes, the step and the cooking mode itself survive a reload (the phone wakes up,
+  // comes back from another app) and are forgotten when the tab is closed
   const KEY = "coches:" + data.slug;
   const save = () => {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify({ ing: [...state.ing], prep: [...state.prep] }));
+      sessionStorage.setItem(KEY, JSON.stringify({ ing: [...state.ing], prep: [...state.prep], idx: state.idx, tab: state.tab, open: el.open }));
     } catch {}
   };
+  let resume = false;
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY));
     state.ing = new Set(saved.ing);
     state.prep = new Set(saved.prep);
+    if (saved.idx < data.etapes.length) state.idx = saved.idx || 0;
+    if (["ing", "prep", "steps"].includes(saved.tab)) state.tab = saved.tab;
+    resume = !!saved.open;
     syncPage();
   } catch {}
   for (const box of $$("[data-prep]"))
@@ -182,12 +265,17 @@ function initFiche(data) {
       save();
     });
 
-  $("#cuisine-open").addEventListener("click", () => {
-    state.tab = hasPrep && state.prep.size < data.mise_en_place.length ? "prep" : "steps";
+  const openCuisine = () => {
     document.body.style.overflow = "hidden";
     el.showModal();
     renderCuisine();
     keepAwake();
+    save();
+  };
+  $("#cuisine-open").addEventListener("click", () => {
+    // Back at step 1 with things still to get out: start with them. Further on: carry on.
+    if (state.idx === 0) state.tab = hasPrep && state.prep.size < data.mise_en_place.length ? "prep" : "steps";
+    openCuisine();
   });
   el.addEventListener("close", () => {
     document.body.style.overflow = "";
@@ -195,12 +283,13 @@ function initFiche(data) {
     lock = null;
     state.awake = false;
     mountTimers();
+    save();
   });
   el.addEventListener("click", (ev) => {
     const t = ev.target.closest("button");
     if (!t) return;
     if (t.dataset.close != null) el.close();
-    else if (t.dataset.tab) { state.tab = t.dataset.tab; renderCuisine(); }
+    else if (t.dataset.tab) { state.tab = t.dataset.tab; save(); renderCuisine(); }
     else if (t.dataset.go) go(Number(t.dataset.go));
   });
   el.addEventListener("change", (ev) => {
@@ -217,11 +306,12 @@ function initFiche(data) {
   });
   // The wake lock is dropped when the tab is hidden: take it again on return
   cooking = () => el.open && keepAwake();
+  if (resume && state.tab) openCuisine(); // the page was reloaded in the middle of cooking
 }
 
 const fiche = () => initFiche(data);
 
-// The number on "Cuisiner ensemble", in the top band of every page: dishes in my list
+// The number on "Ma liste", on every page: how many dishes are in my list
 let counted = null;
 const showCount = () => {
   const n = Object.keys(store.get("courses.plats", {})).length;
@@ -249,30 +339,12 @@ function accueil() {
         <span class="hero-foot"><span class="card-meta">${esc(r.meta)}</span><span class="btn primary">Voir la recette</span></span>
       </span>
     </a>`;
+  wireAdds();
 }
 
 // --- All the recipes --------------------------------------------------------------
 function recettes() {
-  // "My list": the dishes picked for the shopping list and for cooking together
-  const plats = store.get("courses.plats", {});
-  const showList = () => {
-    showCount();
-    for (const b of $$(".row-add")) {
-      const on = plats[b.dataset.add] != null;
-      b.setAttribute("aria-pressed", on);
-      b.title = on ? "Retirer de ma liste" : "Ajouter à ma liste";
-    }
-  };
-  for (const b of $$(".row-add"))
-    b.addEventListener("click", () => {
-      const adding = plats[b.dataset.add] == null;
-      if (adding) plats[b.dataset.add] = Number(b.dataset.n);
-      else delete plats[b.dataset.add];
-      store.set("courses.plats", plats);
-      showList();
-      if (adding) celebrate(b);
-    });
-  showList();
+  wireAdds();
 
   const cards = $$("#grid .card").map((el) => ({ el, cat: el.dataset.cat, search: norm(el.dataset.search), facets: JSON.parse(el.dataset.facets) }));
   const active = {}; // group label -> Set of picked values
@@ -356,35 +428,64 @@ function recettes() {
   fromAddress();
 }
 
-// --- Shared by the shopping list and the "cook together" page ---------------------
-// Both use the same selection of dishes (slug -> portions), kept on the device.
+// --- My list: the page -----------------------------------------------------------------
 const loadDishes = (bySlug) => Object.fromEntries(Object.entries(store.get("courses.plats", {})).filter(([slug]) => bySlug[slug]));
+const several = (n, one, many) => (n > 1 ? many : one);
 
-// The dishes of the list: its name, "Retirer", and its portions. Dishes are added from the
-// recipes (the + on a card), never from here.
-const dishesHtml = (recettes, plats) =>
-  recettes
-    .map((r) => {
-      const label = portionsText(r.portions, plats[r.slug]);
-      return `<div class="dish on"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="true"><span>${esc(r.titre)}</span><small>Retirer</small></button>
-             <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions">−</button>${esc(label)}<button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions">+</button></span></div>`;
-    })
-    .join("");
+function liste() {
+  const bySlug = Object.fromEntries(data.recettes.map((r) => [r.slug, r]));
+  const plats = loadDishes(bySlug);
 
-// A click on a dish of the list: remove it, or change its portions. True when something changed.
-const pickDish = (ev, plats, bySlug) => {
-  const t = ev.target.closest("button");
-  if (t?.dataset.pick) {
-    delete plats[t.dataset.pick];
-  } else if (t?.dataset.por) {
-    const slug = t.dataset.por;
-    const step = stepOf(bySlug[slug].portions.nombre);
-    plats[slug] = Math.max(step, plats[slug] + Number(t.dataset.d) * step);
-  } else return false;
-  store.set("courses.plats", plats);
-  showCount();
-  return true;
-};
+  const render = () => {
+    const chosen = data.recettes.filter((r) => plats[r.slug] != null);
+    const timed = chosen.filter((r) => r.minutee);
+    const waiting = chosen.filter((r) => !r.minutee).map((r) => r.titre);
+    $("#summary").textContent = chosen.length ? `${chosen.length} ${several(chosen.length, "plat", "plats")}. Règle les portions, puis fais les courses ou cuisine.` : "";
+    $("#dishes").innerHTML = chosen
+      .map(
+        (r) => `<div class="dish" style="--cat:${r.couleur}">
+          <a class="dish-pic${r.photo ? "" : " plain"}" href="/${r.slug}" tabindex="-1" aria-hidden="true"><img src="${r.photo ? "/photos/" + esc(r.photo) : "/assets/branding/symbole-creme.svg"}" alt=""></a>
+          <a class="dish-name" href="/${r.slug}">${esc(r.titre)}</a>
+          <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions pour ${esc(r.titre)}">−</button><span>${esc(portionsText(r.portions, plats[r.slug]))}</span><button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions pour ${esc(r.titre)}">+</button></span>
+          <button type="button" class="dish-out" data-out="${r.slug}" aria-label="Retirer ${esc(r.titre)} de ma liste" title="Retirer de ma liste"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
+        </div>`
+      )
+      .join("");
+    // One dish: its own recipe. Several: one recipe made of them, in the right order.
+    $("#cook").textContent = timed.length > 1 ? `Cuisiner les ${timed.length} plats ensemble` : "Cuisiner";
+    $("#cook").disabled = !timed.length && chosen.length !== 1;
+    $("#later").hidden = !(waiting.length && chosen.length > 1);
+    $("#later").textContent = `Pas encore minuté, donc cuisiné à part : ${waiting.join(", ")}.`;
+    $("#empty").hidden = chosen.length > 0;
+    for (const id of ["#tools", "#clear-line", "#dishes"]) $(id).hidden = !chosen.length;
+    showCount();
+  };
+
+  $("#dishes").addEventListener("click", (ev) => {
+    const t = ev.target.closest("button");
+    if (t?.dataset.out) delete plats[t.dataset.out];
+    else if (t?.dataset.por) {
+      const slug = t.dataset.por;
+      const step = stepOf(bySlug[slug].portions.nombre);
+      plats[slug] = Math.max(step, plats[slug] + Number(t.dataset.d) * step);
+    } else return;
+    store.set("courses.plats", plats);
+    render();
+  });
+  $("#clear").addEventListener("click", () => {
+    for (const slug of Object.keys(plats)) delete plats[slug];
+    store.set("courses.plats", plats);
+    render();
+  });
+  $("#cook").addEventListener("click", () => {
+    const chosen = data.recettes.filter((r) => plats[r.slug] != null);
+    const timed = chosen.filter((r) => r.minutee);
+    if (timed.length > 1) return mixing(() => (location.href = "/ensemble#" + timed.map((r) => r.slug).join("+")));
+    const r = timed[0] || chosen[0];
+    location.href = `/${r.slug}` + (plats[r.slug] !== r.portions.nombre ? `#p=${plats[r.slug]}` : "");
+  });
+  render();
+}
 
 // The same ingredient across dishes ([recipe, portions] pairs), added up when the unit is shared
 const mergeIngredients = (dishes) => {
@@ -419,32 +520,30 @@ function courses() {
   const save = () => store.set("courses.faits", faits);
   const merged = () => mergeIngredients(Object.entries(plats).map(([slug, n]) => [bySlug[slug], n]));
 
+  const row = (m) => `<label class="item${faits[m.key] ? " done" : ""}"><input type="checkbox" data-key="${esc(m.key)}"${faits[m.key] ? " checked" : ""}>
+              <span class="what"><b>${esc(m.nom)}</b><small>${esc([...m.from].join(" · "))}</small></span><span class="qty">${esc(m.qty)}</span></label>`;
   const render = () => {
     const chosen = data.recettes.filter((r) => plats[r.slug] != null);
-    $("#dishes").innerHTML = dishesHtml(chosen, plats);
-    $("#menu").hidden = $("#tools").hidden = !chosen.length;
-
     const all = merged();
-    $("#aisles").innerHTML = Object.entries(data.rayons)
-      .map(([id, label]) => {
-        const items = all.filter((m) => m.rayon === id);
-        if (!items.length) return "";
-        return `<section class="aisle"><div class="aisle-head"><h2>${esc(label)}</h2><span>${items.length}</span></div>${items
-          .map(
-            (m) => `<label class="item${faits[m.key] ? " done" : ""}"><input type="checkbox" data-key="${esc(m.key)}"${faits[m.key] ? " checked" : ""}>
-              <span class="what"><b>${esc(m.nom)}</b><small>${esc([...m.from].join(" · "))}</small></span><span class="qty">${esc(m.qty)}</span></label>`
-          )
-          .join("")}</section>`;
-      })
-      .join("");
+    const todo = all.filter((m) => !faits[m.key]);
+    const got = all.filter((m) => faits[m.key]);
+    // What is left to take, aisle by aisle; what is in the basket goes to the bottom
+    $("#aisles").innerHTML =
+      Object.entries(data.rayons)
+        .map(([id, label]) => {
+          const items = todo.filter((m) => m.rayon === id);
+          return items.length ? `<section class="aisle"><div class="aisle-head"><h2>${esc(label)}</h2><span>${items.length}</span></div>${items.map(row).join("")}</section>` : "";
+        })
+        .join("") +
+      (todo.length || !got.length ? "" : `<p class="all-got">Tout est dans le panier.</p>`) +
+      (got.length ? `<section class="aisle got"><div class="aisle-head"><h2>Dans le panier</h2><span>${got.length}</span></div>${got.map(row).join("")}</section>` : "");
 
-    const inBasket = all.filter((m) => faits[m.key]).length;
-    $("#summary").textContent = all.length ? `${all.length - inBasket} à prendre · ${inBasket} dans le panier` : "";
+    $("#summary").textContent = all.length ? `${todo.length} à prendre · ${got.length} dans le panier` : "";
+    $("#for").textContent = chosen.length ? "Pour : " + chosen.map((r) => `${r.titre} (${portionsText(r.portions, plats[r.slug])})`).join(", ") + "." : "";
     $("#empty").hidden = chosen.length > 0;
-    $("#for").textContent = "Pour : " + Object.entries(plats).map(([slug, n]) => `${bySlug[slug].titre} (${portionsText(bySlug[slug].portions, n)})`).join(", ");
+    $("#tools").hidden = !chosen.length;
   };
 
-  $("#dishes").addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && render());
   $("#aisles").addEventListener("change", (ev) => {
     const key = ev.target.dataset.key;
     if (!key) return;
@@ -479,7 +578,6 @@ function ensemble() {
   const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
   const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
   const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const several = (n, one, many) => (n > 1 ? many : one);
 
   // Minutes before the meal -> "19 h 08", or "la veille, 7 h 10" for a long marinade
   const when = (at, t) => {
@@ -542,17 +640,16 @@ function ensemble() {
       menu: true,
       kicker: many ? `Menu · ${dishes.length} plats` : "Déroulé minuté",
       titre: dishes.map((r) => r.titre).join(" + "),
-      accroche: `Début ${p.start + at < 0 ? "" : "à "}${when(at, p.start)}, à table à ${clock(at)}.`,
       origine: origines.length === 1 && origines[0] ? origines[0] : "Cuisiner ensemble",
       signature: several(dishes.length, "1 recette du carnet", `${dishes.length} recettes du carnet`),
       portions: { nombre: 1, unite: "menu" }, // not scaled here: each dish is already at its portions
       titres: dishes.map((r) => r.titre),
-      page: "ensemble",
+      page: "liste",
       cuisine: { titre: many ? `Menu de ${dishes.length} plats` : first.titre, sous: `à table à ${clock(at)}` },
       heure,
-      meta: [["Début", capital(when(at, p.start))], ["Du début au service", duration(-p.start)]],
+      meta: [["Je commence", capital(when(at, p.start))], ["Durée", duration(-p.start)]],
       tags: dishes.map((r) => ({ texte: r.titre, detail: portionsText(r.portions, plats[r.slug]), href: "/" + r.slug })),
-      avant: `<p class="back no-print"><a href="/ensemble">← Modifier mon mix</a></p>`,
+      avant: `<p class="back no-print"><a href="/liste">${ICON.back}<span>Ma liste</span></a></p>`,
       // every dish keeps its own ingredient list, at the portions chosen for it
       groupes: dishes.flatMap((r) => {
         const f = plats[r.slug] / r.portions.nombre;
@@ -571,71 +668,9 @@ function ensemble() {
     };
   };
 
-  // --- "My list": every recipe, the chosen ones first, portions per dish, and the button
-  const listPage = () => {
-    const chosen = data.recettes.filter((r) => plats[r.slug] != null);
-    const ready = chosen.filter((r) => r.minutee);
-    const waiting = chosen.filter((r) => !r.minutee).map((r) => r.titre);
-    document.body.style.setProperty("--cat", "var(--ink)");
-    document.title = `Cuisiner ensemble — ${data.site[0]}`;
-    root.innerHTML = `
-<main class="page narrow">
-  ${topNav("ensemble")}
-  <div class="rule ink"></div>
-  <header class="courses-head">
-    <p class="kicker ink">Plusieurs plats</p>
-    <h1>Cuisiner ensemble</h1>
-    <p class="deck">${chosen.length ? "Règle le nombre de personnes de chaque plat, puis génère ton mix." : "Plusieurs plats pour le même repas\u00a0? Le carnet en fait une seule recette\u00a0: les étapes de tous les plats, dans le bon ordre, pour que tout soit prêt en même temps."}</p>
-  </header>
-  ${
-    chosen.length
-      ? `<section>
-    <span class="field">Ma liste · ${chosen.length} ${several(chosen.length, "plat", "plats")}</span>
-    <div id="dishes" class="dishes">${dishesHtml(chosen, plats)}</div>
-    ${waiting.length ? `<p class="later">Pas encore minuté, donc hors du mix : ${esc(waiting.join(", "))}.</p>` : ""}
-  </section>
-  <div class="actions wide"><button type="button" id="mix" class="btn primary"${ready.length ? "" : " disabled"}>Générer mon mix</button></div>`
-      : `<div class="empty">${duoSeul}<p>Rien dans ta liste pour l’instant.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes, puis reviens ici.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>`
-  }
-</main>`;
-    mountTimers();
-    showCount();
-    $("#dishes")?.addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && listPage());
-    $("#mix")?.addEventListener("click", () => mixing(() => (location.hash = ready.map((r) => r.slug).join("+"))));
-  };
-
-  // Three seconds of "cooking" before the menu appears: the fork and the spoon of the logo
-  // lean towards each other ("Les amoureux", from the brand's animation kit)
-  const mixing = (then) => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lines = ["Je sors les ingrédients…", "Je range les étapes…", "Je règle les minuteurs…"];
-    const veil = document.createElement("div");
-    veil.className = "mix";
-    veil.setAttribute("role", "status");
-    veil.innerHTML = `
-      ${duo}
-      <p class="mix-text">${lines[0]}</p>
-      <div class="mix-bar"><i></i></div>`;
-    document.body.append(veil);
-    const total = calm ? 1200 : 3000;
-    // The next line takes the place of the last one, in a box that keeps its size
-    const say = (line) => {
-      const text = $(".mix-text", veil);
-      text.textContent = line;
-      text.classList.remove("swap");
-      void text.offsetWidth;
-      text.classList.add("swap");
-    };
-    lines.slice(1).forEach((line, i) => setTimeout(() => say(line), ((i + 1) * total) / lines.length));
-    setTimeout(() => {
-      then();
-      veil.remove();
-    }, total);
-  };
-
   const menuPage = () => {
     const dishes = timed.filter((r) => plats[r.slug] != null);
-    if (!dishes.length) return listPage();
+    if (!dishes.length) return location.replace("/liste");
     const v = menu(dishes);
     document.body.style.setProperty("--cat", "var(--ink)");
     root.innerHTML = ficheHtml(v);
@@ -659,10 +694,10 @@ function ensemble() {
     });
   };
 
-  // The address decides: dishes named after # -> their menu, nothing -> my list
+  // The address names the dishes of the menu. Without any, this page has nothing to show: my list
   const show = () => {
     const slugs = asked();
-    if (!slugs.length) return listPage();
+    if (!slugs.length) return location.replace("/liste");
     plats = Object.fromEntries(slugs.map((slug) => [slug, plats[slug] ?? bySlug[slug].portions.nombre]));
     store.set("courses.plats", plats);
     menuPage();
@@ -674,7 +709,7 @@ function ensemble() {
 // The page stays invisible until it is built (see FIRST_PAINT in the build): show it now,
 // even if something above failed
 try {
-  ({ fiche, accueil, recettes, courses, ensemble })[document.body.dataset.page]?.();
+  ({ fiche, accueil, recettes, liste, courses, ensemble })[document.body.dataset.page]?.();
   showCount();
   initTimers();
 } finally {
