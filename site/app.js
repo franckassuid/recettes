@@ -57,8 +57,8 @@ function initFiche(data) {
     }
     $("#scale-note").hidden = n === base;
   };
-  $("#moins")?.addEventListener("click", () => { n = Math.max(step, n - step); renderPortions(); });
-  $("#plus")?.addEventListener("click", () => { n += step; renderPortions(); });
+  $("#moins")?.addEventListener("click", () => { n = Math.max(step, n - step); renderPortions(); pop($("#portions")); });
+  $("#plus")?.addEventListener("click", () => { n += step; renderPortions(); pop($("#portions")); });
 
   // The browser's print dialog saves the page as an A4 PDF
   $("#pdf").addEventListener("click", () => window.print());
@@ -158,6 +158,7 @@ function initFiche(data) {
     state.idx = Math.max(0, next);
     renderCuisine();
     $(".pane", el).scrollTop = 0;
+    $(".pane", el).classList.add(delta < 0 ? "step-back" : "step-next");
   };
 
   // "Avant de commencer" on the page and in the cooking mode are the same checklist
@@ -241,7 +242,7 @@ function accueil() {
   const r = all[day % all.length];
   $("#idea").innerHTML = `
     <a class="hero-card" href="/${r.slug}" style="--cat:${r.couleur}">
-      <span class="hero-pic${r.photo ? "" : ` plain${r.alt ? " alt" : ""}`}">${r.photo ? `<img src="/photos/${esc(r.photo)}" alt="">` : `<img src="/assets/branding/symbole-creme.svg" alt="">`}<span class="tag">L’idée du jour</span></span>
+      <span class="hero-pic${r.photo ? "" : ` plain${r.alt ? " alt" : ""}`}">${r.photo ? `<img src="/photos/${esc(r.photo)}" alt="">` : duoSeul}<span class="tag">L’idée du jour</span></span>
       <span class="hero-text">
         <b class="hero-title">${esc(r.titre)}</b>
         ${r.accroche ? `<span class="hero-deck">${esc(r.accroche)}</span>` : ""}

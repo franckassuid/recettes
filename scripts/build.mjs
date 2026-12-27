@@ -28,7 +28,7 @@ const SITE_DIR = path.join(ROOT, "site");
 const CODE = fs.readdirSync(SITE_DIR).filter((f) => /\.(css|js)$/.test(f)).sort();
 const VERSION = crypto.createHash("sha1").update(CODE.map((f) => f + "\0" + fs.readFileSync(path.join(SITE_DIR, f), "utf8")).join("\0")).digest("hex").slice(0, 10);
 const A = `/assets/v/${VERSION}`;
-const SITE = "Laulau Kikikuisine"; // the brand (logo and colours: site/branding/, from the brand kit)
+const SITE = "Laulau Kikitchen"; // the brand (logo and colours: site/branding/, from the brand kit)
 const SUBTITLE = "Carnet de recettes";
 const URL_SITE = "https://recettes.franckassuid.fr";
 const REPO = "franckassuid/recettes"; // where the admin page commits
@@ -292,15 +292,20 @@ const FACETS = [
 // A recipe as a card: its photo, or a cover in the colour of its category with the two
 // mascots of the logo, then its name and one line. The whole card is the link; the + (list
 // page only) sits on the cover.
-const cardMeta = (r) => [portionsText(r.portions, r.portions.nombre), mainTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
+// Under a card: how long it takes, not for how many (Franck: the number of people is noise in a
+// list). Without a cooking time, the resting time, named; without any, nothing is made up.
+const cardTime = (r) => mainTime(r) || (r.temps.repos ? `repos ${r.temps.repos}` : "") || r.temps.preparation || "";
+const cardMeta = (r) => [cardTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
+const heroMeta = (r) => [portionsText(r.portions, r.portions.nombre), cardTime(r), r.regime.at(-1)].filter(Boolean).join(" · ");
 // Two shades per category, so that a row of recipes without photos is not a wall of one colour
 const altCover = (r) => recipes.filter((x) => x.cat === r.cat && !x.photo).indexOf(r) % 2 === 1;
 const coverHtml = (r) =>
   r.photo
     ? `<span class="cover"><img src="/photos/${esc(r.photo)}" alt="" loading="lazy"></span>`
     : `<span class="cover plain${altCover(r) ? " alt" : ""}"><img src="/assets/branding/symbole-creme.svg" alt=""></span>`;
-const cardHtml = (r, { add = false, attrs = "" } = {}) => `
-      <div class="card" style="--cat:${CATS[r.cat].color}"${attrs}>
+// --i: the place of the card in its row, for the cards to come in one after the other
+const cardHtml = (r, { add = false, attrs = "", i = 0 } = {}) => `
+      <div class="card" style="--cat:${CATS[r.cat].color};--i:${Math.min(i, 9)}"${attrs}>
         <a class="card-link" href="/${r.slug}">
           ${coverHtml(r)}
           <b class="card-title">${esc(r.titre)}</b>
@@ -315,10 +320,10 @@ const usedCats = () => Object.keys(CATS).filter((c) => recipes.some((r) => r.cat
 // filter is in a sheet that rises from the bottom, behind "Filtrer".
 function recipesPage() {
   const groups = FACETS.map(([label, get]) => ({ label, values: [...new Set(recipes.flatMap(get))] })).filter((g) => g.values.length);
-  const card = (r) => {
+  const card = (r, i) => {
     const facets = Object.fromEntries(FACETS.map(([label, get]) => [label, get(r)]));
     const search = [r.titre, r.accroche, CATS[r.cat].label, r.origine, r.signature, r.de_qui, ...r.regime, ...r.etiquettes, ...r.groupes.flatMap((g) => g.liste.map((i) => i.nom))].join(" ").toLowerCase();
-    return cardHtml(r, { add: true, attrs: ` data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}"` });
+    return cardHtml(r, { add: true, i, attrs: ` data-cat="${r.cat}" data-search="${esc(search)}" data-facets="${esc(JSON.stringify(facets))}"` });
   };
   const body = `
 <main class="page">
@@ -377,7 +382,7 @@ function homePage() {
   const rail = (title, href, items) => `
   <section class="rail">
     <div class="rail-head"><h2>${title}</h2><a href="${href}">Tout voir</a></div>
-    <div class="rail-row">${[...items.filter((r) => r.photo), ...items.filter((r) => !r.photo)].slice(0, 8).map((r) => cardHtml(r)).join("")}
+    <div class="rail-row">${[...items.filter((r) => r.photo), ...items.filter((r) => !r.photo)].slice(0, 8).map((r, i) => cardHtml(r, { i })).join("")}
     </div>
   </section>`;
   const body = `
@@ -391,7 +396,7 @@ function homePage() {
   ${small.length ? rail(`Les ${small.map((c) => CATS[c].plural.toLowerCase()).join(" et ")}`, small.length === 1 ? `/recettes#cat=${small[0]}` : "/recettes", recipes.filter((r) => small.includes(r.cat))) : ""}
 </main>`;
   const data = {
-    recettes: recipes.map((r) => ({ slug: r.slug, titre: r.titre, accroche: r.accroche, couleur: CATS[r.cat].color, photo: r.photo || "", alt: altCover(r), meta: cardMeta(r) })),
+    recettes: recipes.map((r) => ({ slug: r.slug, titre: r.titre, accroche: r.accroche, couleur: CATS[r.cat].color, photo: r.photo || "", alt: altCover(r), meta: heroMeta(r) })),
   };
   return page({ title: `${SITE} — ${SUBTITLE}`, name: "accueil", body, data });
 }

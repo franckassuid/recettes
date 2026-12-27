@@ -1,4 +1,4 @@
-# recettes — carnet de recettes de Franck (« Laulau Kikikuisine »)
+# recettes — carnet de recettes de Franck (« Laulau Kikitchen »)
 
 Site : https://recettes.franckassuid.fr (Vercel, protégé par mot de passe via StatiCrypt).
 Même mécanique que le dépôt `notions`, avec une différence : une recette n'est pas une
@@ -26,7 +26,9 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
   le bouton dit combien sont actifs. Les liens de l'accueil y arrivent filtrés :
   `/recettes#cat=dessert`, `/recettes#Étiquettes=Grande%20tablée`, `/recettes#chercher`.
 - Une carte (`cardHtml()` dans le build) : la photo, ou une couverture de la couleur de la
-  catégorie avec la mascotte crème (deux teintes en alternance), le nom, une ligne. Toute la
+  catégorie avec la mascotte crème (deux teintes en alternance), le nom, une ligne : la durée
+  (cuisson ou total, à défaut le repos) et le régime. Pas le nombre de personnes, Franck l'a
+  fait retirer des cartes ; il reste sur l'idée du jour et sur la fiche. Toute la
   carte est le lien ; le + de « ma liste » est posé sur la couverture (page des recettes).
   Franck trouvait que les filtres prenaient trop de place et que la liste ne donnait pas envie
   de cliquer : ne pas remettre de filtres visibles ni de liste sans images.
@@ -170,9 +172,10 @@ Chaque enregistrement est un commit sur `main`, donc une mise en ligne.
   `assets/admin/` au build. Changer de version = changer ce numéro, puis retester un
   enregistrement en local.
 
-## Identité : Laulau Kikikuisine
+## Identité : Laulau Kikitchen
 
-Le site porte la marque « Laulau Kikikuisine » (kit graphique fourni par Franck, décembre 2026).
+Le site porte la marque « Laulau Kikitchen » (kit graphique fourni par Franck, décembre 2026 ;
+le carnet s'est d'abord appelé « Laulau Kikikuisine », nom abandonné : ne plus l'écrire nulle part).
 Proposition retenue : **le carnet chaleureux** — la mise en page et la typographie du carnet
 (Fraunces, Figtree) ne changent pas, seules les couleurs sont celles de la marque.
 
@@ -211,6 +214,22 @@ où il se passe quelque chose, sans faire attendre.
   dernière étape du mode cuisine (se ferme seul au bout de 3 s).
 - **Un coup de cœur** (rebond et quatre étincelles) : le + de la liste des recettes. Le même rebond sur
   le compteur de « ma liste » et sur un bouton de minuteur qu'on lance.
+
+Petites animations du carnet (fin de `site/style.css`, « Small motion »), ajoutées à la demande
+de Franck : « un peu plus, sans trop charger ». Courtes (moins d'une demi-seconde), jamais
+bloquantes, une seule fois :
+
+- les cartes arrivent l'une après l'autre (`--i`), après l'écran d'ouverture s'il est là ;
+  une carte qu'un filtre fait revenir arrive de nouveau ;
+- l'idée du jour sans photo : les deux du logo se penchent trois fois ; avec photo, elle se pose ;
+- tout ce qui se touche s'enfonce un peu (boutons, cartes, onglets) ; le logo penche au survol ;
+- l'onglet de la page, une pastille qu'on choisit, le nombre de portions : un rebond ;
+- sur une fiche, le tampon se pose ; une ligne cochée d'« Avant de commencer » rebondit et se grise ;
+- en mode cuisine, l'étape glisse du côté d'où elle vient (classes `step-next`, `step-back`,
+  posées seulement quand on change d'étape : la fenêtre est redessinée à chaque geste).
+
+Piège : une animation d'entrée se déclare avec `backwards`, pas `both`, sinon elle garde la
+main sur `transform` et l'enfoncement au toucher ne marche plus. Rien de tout ça à l'impression.
 
 Non utilisées : On mijote et On prépare… (indicateurs d'attente, le carnet n'en a pas).
 Toutes s'arrêtent si l'appareil demande moins de mouvement. Une ligne de minuteur n'est

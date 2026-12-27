@@ -2,7 +2,7 @@
    The category colour comes from --cat, set on <body> or on a section. */
 
 :root {
-  /* Laulau Kikikuisine palette (brand kit): chocolate text on cream, orange for the brand */
+  /* Laulau Kikitchen palette (brand kit): chocolate text on cream, orange for the brand */
   --ink: #652705;
   --soft: #7a3b14;
   --mute: #8a5a3c;
@@ -236,7 +236,6 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 .hero-card { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: 0 1px 0 var(--line), 0 10px 24px rgb(101 39 5 / .10); text-decoration: none; }
 .hero-pic { position: relative; flex: none; height: 210px; display: grid; place-items: center; overflow: hidden; background: var(--blank); }
 .hero-pic img { width: 100%; height: 100%; object-fit: cover; }
-.hero-pic.plain img { width: 120px; height: auto; object-fit: contain; }
 .hero-pic .tag { position: absolute; top: 14px; left: 14px; padding: 5px 12px; border-radius: 999px; background: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .hero-text { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; min-width: 0; }
 .hero-title { font-family: var(--serif); font-weight: 600; font-size: 30px; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
@@ -246,7 +245,6 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 @media (min-width: 760px) {
   .hero-card { flex-direction: row; min-height: 340px; }
   .hero-pic { flex: 0 0 52%; height: auto; }
-  .hero-pic.plain img { width: 160px; }
   .hero-text { flex: 1 1 auto; justify-content: center; gap: 10px; padding: 32px 36px; }
   .hero-title { font-size: 44px; }
   .hero-deck { font-size: 17px; }
@@ -407,9 +405,55 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 14px; bord
 .minuteur.fini { background: #a63a1e; }
 .minuteur.fini .reste { font-size: 17px; }
 
+/* --- Small motion: the notebook is alive, nothing makes anyone wait --- */
+/* Everything here is off when the device asks for less motion. Entrances start when the page
+   shows (class ready), after the opening screen on the first page of a visit. */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .chip, .stepper button { transition: background-color .15s, color .15s; }
+  .btn, .chip, .stepper button, .pill, .round, .tabbar a { transition: background-color .15s, color .15s, transform .12s ease-out; }
+  .btn:active, .chip:active, .pill:active, .round:active, .stepper button:active, .timer:active { transform: scale(.95); }
+  .cover, .hero-card, .dish, .timer { transition: transform .15s ease-out; }
+  .card-link:active .cover, .hero-card:active { transform: scale(.97); }
+  .tabbar a:active { transform: scale(.92); }
+
+  /* Cards come in one after the other; a card that a filter brings back comes in again */
+  html.ready .card, html.ready .hero-card { animation: rise .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  html.ready.splash-on .card, html.ready.splash-on .hero-card { animation-delay: calc(1.45s + var(--i, 0) * 45ms); }
+  .hero-pic:not(.plain) img { animation: settle 1.4s cubic-bezier(.2, .7, .2, 1) backwards; }
+  html.splash-on .hero-pic:not(.plain) img { animation-delay: 1.4s; }
+  /* A cover without a photo: the two of the logo nod when the card is pointed at or pressed */
+  .card-link:hover .cover.plain img, .card-link:active .cover.plain img { animation: nod .7s ease-in-out; }
+
+  /* The logo of the top band leans to say hello; the tab of the page bounces in */
+  .brand img { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .brand:hover img, .brand:active img { transform: rotate(-4deg) scale(1.05); }
+  html.ready .tabbar a[aria-current] svg { animation: lk-pop .45s ease-out .15s backwards; }
+  html.ready.splash-on .tabbar a[aria-current] svg { animation-delay: 1.6s; }
+  .chip[aria-pressed="true"] { animation: lk-pop .3s ease-out; }
+
+  /* On a recipe: the stamp lands, a ticked line of "Avant de commencer" bounces and fades */
+  html.ready .stamp { animation: stamp .5s cubic-bezier(.3, 1.5, .5, 1) .2s backwards; }
+  html.ready.splash-on .stamp { animation-delay: 1.6s; }
+  .prep .check input:checked { animation: lk-pop .3s ease-out; }
+  .check span, .item .what b, .item .qty { transition: color .2s; }
+
+  /* Cooking mode: the step slides in from the side it comes from; the progress bar fills */
+  .step-next .big-num, .step-next .big-text, .step-next .big-extras, .step-next h3.group { animation: step-in .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .step-back .big-num, .step-back .big-text, .step-back .big-extras, .step-back h3.group { animation: step-in-back .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .step-next .big-text, .step-back .big-text { animation-delay: .04s; }
+  .step-next .big-extras, .step-back .big-extras { animation-delay: .08s; }
+  .step-next .bars i.on:last-of-type, .bars i.on { transition: background-color .3s; }
 }
+.hero-pic .lk-motion { --lk-orange: #fff6e7; color: #fff6e7; }
+.hero-pic .lk-duo { width: 132px; }
+.hero-pic .lk-duo .lk-fork, .hero-pic .lk-duo .lk-spoon, .hero-pic .lk-duo .lk-heart { animation-iteration-count: 3; }
+@media (min-width: 760px) { .hero-pic .lk-duo { width: 170px; } }
+.prep .check input:checked + span { color: var(--mute); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes settle { from { transform: scale(1.07); } }
+@keyframes nod { 30% { transform: rotate(-7deg); } 65% { transform: rotate(6deg); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.5); } 55% { opacity: 1; } }
+@keyframes step-in { from { opacity: 0; transform: translateX(22px); } }
+@keyframes step-in-back { from { opacity: 0; transform: translateX(-22px); } }
 
 /* --- PDF export: the same page on A4, without the controls --- */
 @media print {
@@ -417,6 +461,7 @@ input[type="time"] { align-self: flex-start; height: 44px; padding: 0 14px; bord
   :root { --paper: #fff; --blank: #fbf1e2; } /* paper stays white: ink and legibility */
   body { font-size: 9.5pt; line-height: 1.35; padding-bottom: 0; }
   .no-print, .cuisine { display: none !important; }
+  .stamp, .card, .hero-card { animation: none !important; }
   .print-only { display: flex !important; }
   p.print-only#for { display: block !important; }
   .page, .page.narrow { max-width: none; padding: 0; gap: 6pt; }

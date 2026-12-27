@@ -18,9 +18,9 @@ export const ICON = {
   filters: svg(`<path d="M3 6h14M3 14h14"/><circle cx="7" cy="6" r="2" fill="#fff"/><circle cx="13" cy="14" r="2" fill="#fff"/>`),
 };
 
-// The Laulau Kikikuisine logo of the top band: a link to the home page
+// The Laulau Kikitchen logo of the top band: a link to the home page
 export const brand = () =>
-  `<a class="brand" href="/" aria-label="Laulau Kikikuisine, accueil"><img src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"></a>`;
+  `<a class="brand" href="/" aria-label="Laulau Kikitchen, accueil"><img src="/assets/branding/logo-horizontal.svg" alt="" width="147" height="54"></a>`;
 
 // The places of the notebook. `current` is where we are ("accueil", "recettes", "ensemble",
 // "courses" or nothing); a recipe page counts as "recettes".
