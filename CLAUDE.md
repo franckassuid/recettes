@@ -36,7 +36,8 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
   une seule ligne de boutons (« Mode cuisine », « + Ma liste », partager), puis les
   ingrédients, visibles dès le premier écran d'un téléphone. Les étiquettes et « Télécharger le
   PDF » sont au pied de la page. Ne pas rempiler de boutons ni d'étiquettes au-dessus des
-  ingrédients.
+  ingrédients. Sur téléphone, portions et durées tiennent sur une ligne (petits libellés,
+  chiffres réduits) : Franck trouvait l'en-tête « trop gros, deux lignes pour pas grand-chose ».
 - `/liste` — **Ma liste** : les plats choisis (photo, portions, croix pour retirer), puis
   « Liste de courses » et « Cuisiner ». Voir « Ma liste ».
 - `/courses` — la liste de courses de ma liste, `/ensemble#a+b` — le menu de plusieurs plats.
@@ -123,7 +124,12 @@ suites possibles :
 
 - **Liste de courses** (`/courses`) : les ingrédients de tous les plats, additionnés, rayon par
   rayon. La liste commence tout de suite (une ligne « Pour : … » rappelle les plats) ; un
-  article coché descend dans « Dans le panier », en bas.
+  article coché descend dans « Dans le panier », en bas. Le bouton de partage, en haut à
+  droite, envoie le PDF de la liste, comme sur une fiche ; au pied : « Envoyer en texte » (un
+  article par ligne, par la feuille de partage du téléphone, pour Google Keep ou une note ;
+  copié dans le presse-papiers sur ordinateur), « Télécharger le PDF », « Tout décocher ».
+  Le PDF et le texte ne reprennent que ce qui reste à prendre. Google Keep n'ouvre pas son
+  accès aux sites pour un compte personnel : passer par le texte, ne pas chercher d'API.
 - **Cuisiner** : un plat → sa recette ; plusieurs → « Cuisiner les n plats ensemble », 3 s
   d'animation (voulue par Franck), puis le menu (`/ensemble#a+b`). Pendant l'animation, les
   trois phrases tiennent chacune sur une ligne, de longueur voisine : une phrase qui passe à
@@ -131,6 +137,10 @@ suites possibles :
 
 Liste vide : la page dit à quoi elle sert et renvoie vers les recettes. `/ensemble` sans plat
 renvoie sur `/liste`.
+
+Un geste qui efface d'un coup demande confirmation (`ask()` dans `site/app.js`, une petite
+feuille « Annuler / Oui ») : « Tout décocher » (demandé par Franck) et « Vider ma liste ».
+Jamais `confirm()` du navigateur.
 
 ## Cuisiner ensemble
 
@@ -142,6 +152,27 @@ commencer » trié par ingrédient avec le total à sortir, étapes de tous les 
 où les faire, mode cuisine, PDF. Pas de tampon sur un menu ; ses repères sont « À table à »,
 « Je commence », « Durée ». Rien n'est enregistré : n'importe quelle combinaison marche,
 et l'adresse `/ensemble#pkaila+salade-de-poivrons` rouvre le même menu.
+
+Un menu se lit avec des signes, pas des phrases. Franck trouvait qu'il y avait « trop de texte
+pour rien », que réécrire le nom du plat à chaque ligne « prend trop de place » et que les
+infos sous les étapes n'étaient « pas toujours claires ». Règles à tenir :
+
+- **Une pastille par plat** : une couleur et l'initiale du nom (`marksOf()` dans `site/app.js` ;
+  deux lettres quand deux plats commencent pareil, « Sa » et « Se »). Elle est nommée une fois,
+  en haut du menu (les pastilles « plat · portions »), puis sert partout : groupes
+  d'ingrédients, lignes d'« Avant de commencer », titres et numéros d'étape. Ne pas réécrire le
+  nom du plat dans une ligne. Le mode cuisine, qui montre une étape seule, l'écrit en entier.
+- **Un picto par geste** dans « Avant de commencer » (`PICTO` et `GESTES` dans `site/fiche.js`) :
+  couper, peser, cuire, à l'avance, laver, sinon « à sortir ». Il est lu dans les mots de la
+  ligne ; la ligne s'écrit toujours « Ingrédient : geste » dans la recette. Les pictos sont des
+  tracés seuls (pas de `<circle>`) : le PDF dessine les mêmes.
+- **Sous une étape, des marques** (`chips`) : la toque et la durée où l'on est occupé, le
+  sablier et l'attente avec l'heure de fin (« 30 min → 19 h 20 »), « pendant » et les pastilles
+  des plats qui cuisent ou reposent. « ≈ » devant une durée : elle est estimée. « (+5) » : une
+  attente allongée. Une légende d'une ligne sous « Préparation » et deux notes en bas de page
+  l'expliquent ; pas de phrase sous chaque étape.
+- Les fiches seules gardent leurs étapes telles quelles (minuteurs seulement) ; leur « Avant de
+  commencer » prend les mêmes pictos.
 
 Le calcul est dans `site/planning.js` : il part de l'heure du repas, place chaque étape le plus
 tard possible et glisse les étapes d'un plat dans les attentes des autres (une seule personne en
@@ -188,8 +219,10 @@ ni du carnet, ni du mot de passe.
 - Sa mise en page est écrite à la main dans `makePdf()` : elle ne suit pas `site/style.css`.
   Une retouche de la fiche qui doit se voir dans le PDF se refait là. « Télécharger le PDF »,
   au pied de la fiche, enregistre ce même fichier : un seul PDF par recette, une seule mise en
-  page (Franck l'a demandé). L'impression du navigateur ne sert plus que de secours si le
-  fichier ne peut pas être fabriqué, et pour la liste de courses (`/courses`).
+  page (Franck l'a demandé). La liste de courses a le sien (`makeListPdf()`, deux colonnes,
+  une case par article), envoyé et téléchargé de la même façon. `open()` donne aux deux
+  l'en-tête, le pied et les outils de dessin. L'impression du navigateur ne sert plus que de
+  secours si le fichier ne peut pas être fabriqué.
 - Les polices du PDF n'ont que les lettres latines : `≈` s'écrit « env. », `⅓` « 1/3 » ; un
   caractère inconnu devient « ? » au lieu de faire échouer le fichier. Les polices variables
   du site (woff2) ne s'intègrent pas dans un PDF : ne pas essayer de les réutiliser.
@@ -258,9 +291,11 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
   l'orange profond `#B73508` : le signature est trop clair pour rester lisible.
 - Champs, boutons et encadrés sont blancs (`--card`) pour ressortir sur la crème.
 - Une couleur par catégorie est gardée (titres de section, tampons, numéros d'étape).
-- Bande du haut et onglets : voir « Les pages ». Libellés longs (« Toutes les recettes »)
-  seulement sur grand écran. Piège : dans un lien en `flex`, un texte nu perd ses espaces.
-  Toujours l'entourer d'un `<span>`.
+- Bande du haut et onglets : voir « Les pages ». Piège : dans un lien en `flex`, un texte nu
+  perd ses espaces. Toujours l'entourer d'un `<span>`.
+- Sous l'icône de l'écran d'accueil, le nom est « Kikitchen » (`short_name` du manifeste) :
+  Android coupe le nom complet. Un téléphone qui a déjà l'icône garde l'ancien nom jusqu'à ce
+  qu'on la retire et qu'on la remette.
 - Recette sans photo : la mascotte crème sur la couleur de la catégorie (cartes), la mascotte
   animée sur la fiche ; plus les dessins de catégorie.
 - Tout le carnet est en formes arrondies : cartes et encadrés (rayon 16 à 26 px, ombre douce
@@ -278,8 +313,10 @@ dessiné en fichier : `branding/logo-typographique.svg`). Franck aime les voir :
 où il se passe quelque chose, sans faire attendre.
 
 - **Les amoureux** (la fourchette et la cuillère se penchent, le cœur bat) : écran d'ouverture
-  du carnet, une fois par visite (1,5 s, par-dessus la page qui se prépare) ; « Générer mon
-  mix » ; listes vides, page introuvable ; trois fois au chargement d'une fiche sans photo.
+  du carnet, une fois par visite (1,5 s, par-dessus la page qui se prépare), mais pas dans
+  l'appli installée sur l'écran d'accueil : Android y affiche déjà le logo en grand, et les
+  deux à la suite « font bizarre » (Franck) ; avant un menu de plusieurs plats ; listes vides,
+  page introuvable ; trois fois au chargement d'une fiche sans photo.
 - **Le tour de cuisine** (un anneau autour des deux) : sur chaque minuteur. L'anneau n'y
   tourne pas, il se vide avec le temps qui reste ; à la fin, les deux sautent jusqu'au « OK ».
 - **Bon appétit !** (le symbole apparaît, puis le nom) : page de mot de passe, et après la

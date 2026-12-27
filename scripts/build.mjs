@@ -221,7 +221,7 @@ const FAVICON = `<link rel="icon" href="/assets/branding/favicon.ico" sizes="any
 //   place ("ready"), so that nothing shows unstyled or half-built; 3 s at most, in case a
 //   script fails;
 // - the opening screen of the notebook, once per visit (a new tab, the app reopened).
-const FIRST_PAINT = `<script>(function(d){try{if(!sessionStorage.getItem("ouvert")){sessionStorage.setItem("ouvert","1");d.classList.add("splash-on")}}catch(e){}setTimeout(function(){d.classList.add("ready")},3000)})(document.documentElement)</script>
+const FIRST_PAINT = `<script>(function(d){try{if(!sessionStorage.getItem("ouvert")){sessionStorage.setItem("ouvert","1");if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone))d.classList.add("splash-on")}}catch(e){}setTimeout(function(){d.classList.add("ready")},3000)})(document.documentElement)</script>
 <style>html{background:#fff6e7}.splash{display:none}html:not(.ready) body>:not(.splash){opacity:0}</style>
 <noscript><style>html:not(.ready) body>:not(.splash){opacity:1}</style></noscript>`;
 const FONTS = `<link rel="preload" href="/assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -429,7 +429,10 @@ function shoppingPage() {
 <main class="page narrow">
   ${topNav("liste")}
   <div class="rule ink"></div>
-  <p class="back no-print"><a href="/liste">${ICON.back}<span>Ma liste</span></a></p>
+  <div class="courses-top no-print">
+    <p class="back"><a href="/liste">${ICON.back}<span>Ma liste</span></a></p>
+    <button type="button" id="share" class="round" aria-label="Envoyer le PDF" title="Envoyer le PDF" hidden>${ICON.share}<span class="share-label"></span></button>
+  </div>
   <header class="courses-head">
     <h1>Liste de courses</h1>
     <p class="deck no-print" id="summary"></p>
@@ -437,12 +440,15 @@ function shoppingPage() {
   </header>
   <div id="aisles"></div>
   <div class="empty" id="empty" hidden>${duoSeul}<p>Ta liste est vide.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes\u00a0: leurs ingrédients s’additionnent ici, rayon par rayon.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>
-  <div class="actions wide no-print" id="tools">
+  <div class="actions wide stack no-print" id="tools">
+    <button type="button" id="texte" class="btn">${ICON.note}<span>Envoyer en texte</span></button>
+    <button type="button" id="pdf" class="btn">${ICON.download}Télécharger le PDF</button>
     <button type="button" id="uncheck" class="btn">Tout décocher</button>
-    <button type="button" id="pdf" class="btn">${ICON.download}Liste en PDF</button>
+    <p class="tools-hint">En texte\u00a0: un article par ligne, pour Google Keep ou une note.</p>
   </div>
 </main>`;
   const data = {
+    site: [SITE, SUBTITLE],
     rayons: RAYONS,
     recettes: recipes.map((r) => ({
       slug: r.slug,

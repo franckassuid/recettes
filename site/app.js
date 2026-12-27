@@ -1,7 +1,7 @@
 // Behaviour of the page types: recipe page, home, shopping list, cooking several dishes.
 import { qtyText, nameText, portionsText, bounds, formatBounds } from "./quantites.js";
 import { plan, clock, duration } from "./planning.js";
-import { ficheHtml, stepExtras, ICON } from "./fiche.js";
+import { ficheHtml, stepExtras, stepHead, prepRow, dishLegend, ICON } from "./fiche.js";
 import { initTimers, mountTimers } from "./minuteurs.js";
 import { duo, duoSeul, reveal, celebrate, pop } from "./animations.js";
 
@@ -61,18 +61,17 @@ const wireAdds = (portionsOf = (b) => Number(b.dataset.n)) => {
   showAdds();
 };
 
-// The PDF of the recipe, made here, in the browser, when it is asked for (site/pdf.js, loaded on
-// demand), at the portions shown. Two buttons use it: the share button sends it through the
-// share sheet of the phone (WhatsApp, Messages, mail…), "Télécharger le PDF" saves it. On a
-// computer, where files cannot be shared, the share button saves it too.
-const wirePdf = (data, portions) => {
-  let made = null; // { key, file }: made once per number of portions
+// The PDF of the page (a recipe at the portions shown, a menu, the shopping list), made here,
+// in the browser, when it is asked for (site/pdf.js, loaded on demand). Two buttons use it: the
+// share button sends it through the share sheet of the phone (WhatsApp, Messages, mail…),
+// "Télécharger le PDF" saves it. On a computer, where files cannot be shared, the share button
+// saves it too. `state()` names what the file shows (it is made once per state), `make(pdf)`
+// makes it with site/pdf.js.
+const wirePdf = (titre, state, make) => {
+  let made = null; // { key, file }
   const file = async () => {
-    const key = String(portions());
-    if (made?.key !== key) {
-      const { recipeFile } = await import("./pdf.js");
-      made = { key, file: await recipeFile(data, portions()) };
-    }
+    const key = String(state());
+    if (made?.key !== key) made = { key, file: await make(await import("./pdf.js")) };
     return made.file;
   };
   const download = (f) => {
@@ -106,12 +105,12 @@ const wirePdf = (data, portions) => {
   };
   b.addEventListener("click", async () => {
     if (b.getAttribute("aria-busy") === "true") return;
-    const key = String(portions());
+    const key = String(state());
     try {
       if (made?.key !== key) busy(b, true);
       const f = await file();
       busy(b, false);
-      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: data.titre });
+      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: titre });
       else download(f);
       ready(false);
     } catch (err) {
@@ -122,12 +121,34 @@ const wirePdf = (data, portions) => {
       if (err?.name === "NotAllowedError" && made?.key === key) return ready(true);
       // The PDF could not be made: the address of the page goes instead
       try {
-        if (navigator.share) await navigator.share({ title: data.titre, url: location.href });
+        if (navigator.share) await navigator.share({ title: titre, url: location.href });
         else await navigator.clipboard.writeText(location.href);
       } catch {}
     }
   });
 };
+
+// A question before a gesture that cannot be taken back: a small sheet, two buttons.
+// Resolves to true when the answer is yes.
+const ask = (question, detail, yes) =>
+  new Promise((done) => {
+    const d = document.createElement("dialog");
+    d.className = "sheet ask";
+    d.setAttribute("aria-labelledby", "ask-q");
+    d.innerHTML = `<div class="sheet-in"><span class="sheet-handle" aria-hidden="true"></span>
+      <h2 id="ask-q">${esc(question)}</h2>${detail ? `<p class="plain">${esc(detail)}</p>` : ""}
+      <div class="actions wide"><button type="button" class="btn" value="non">Annuler</button><button type="button" class="btn primary" value="oui">${esc(yes)}</button></div></div>`;
+    document.body.append(d);
+    d.addEventListener("click", (ev) => {
+      if (ev.target === d) d.close("non"); // a tap on the veil
+      else if (ev.target.closest("button")) d.close(ev.target.closest("button").value);
+    });
+    d.addEventListener("close", () => {
+      d.remove();
+      done(d.returnValue === "oui");
+    });
+    d.showModal();
+  });
 
 // Three seconds of "cooking" before a menu appears: the fork and the spoon of the logo lean
 // towards each other ("Les amoureux", from the brand's animation kit)
@@ -191,7 +212,7 @@ function initFiche(data) {
 
   renderPortions();
   wireAdds(() => n); // a recipe joins my list at the portions shown here
-  wirePdf(data, () => n);
+  wirePdf(data.titre, () => n, (pdf) => pdf.recipeFile(data, n));
 
   // Cooking mode: a native <dialog>, so focus stays inside and Escape closes it
   const el = $("#cuisine");
@@ -212,6 +233,7 @@ function initFiche(data) {
 
   const pane = () => {
     const factor = n / base;
+    const tint = (e) => (data.plats?.[e.plat] ? ` style="--cat:${data.plats[e.plat].couleur}"` : "");
     if (state.tab === "ing")
       return ings
         .map(
@@ -221,19 +243,17 @@ function initFiche(data) {
         .join("");
     if (state.tab === "prep")
       return (
-        `<p class="deck">À sortir, peser et couper avant d’allumer le feu.</p>` +
-        data.mise_en_place
-          .map((t, i) => `<label class="check"><input type="checkbox" data-set="prep" data-i="${i}"${state.prep.has(i) ? " checked" : ""}><span>${esc(t)}</span></label>`)
-          .join("")
+        (data.menu ? dishLegend(data.plats) : `<p class="deck">À sortir, peser et couper avant d’allumer le feu.</p>`) +
+        data.mise_en_place.map((t, i) => prepRow(t, ` data-set="prep" data-i="${i}"${state.prep.has(i) ? " checked" : ""}`, data.plats)).join("")
       );
     const e = data.etapes[state.idx];
     return `
       <div class="progress-head"><b>Étape ${state.idx + 1} sur ${data.etapes.length}</b><span>${state.awake ? "Écran allumé" : ""}</span></div>
       <div class="bars" aria-hidden="true">${data.etapes.map((_, i) => `<i class="${i <= state.idx ? "on" : ""}"></i>`).join("")}</div>
-      ${e.section ? `<h3 class="group">${esc(e.section)}</h3>` : ""}
-      <div class="big-num">${state.idx + 1}</div>
+      ${e.section ? `<h3 class="group"${tint(e)}>${stepHead(e, data.plats, true)}</h3>` : ""}
+      <div class="big-num"${tint(e)}>${state.idx + 1}</div>
       <p class="big-text">${esc(e.texte)}</p>
-      <div class="big-extras">${stepExtras(e, state.idx, data.titre)}</div>`;
+      <div class="big-extras">${stepExtras(e, state.idx, data.titre, data.plats)}</div>`;
   };
 
   // The dialog is redrawn on every change: put the focus back on the same control
@@ -521,7 +541,9 @@ function liste() {
     store.set("courses.plats", plats);
     render();
   });
-  $("#clear").addEventListener("click", () => {
+  $("#clear").addEventListener("click", async () => {
+    const n = Object.keys(plats).length;
+    if (!(await ask("Vider ma liste ?", `${several(n, "Le plat sera retiré", `Les ${n} plats seront retirés`)} de ta liste.`, "Vider"))) return;
     for (const slug of Object.keys(plats)) delete plats[slug];
     store.set("courses.plats", plats);
     render();
@@ -588,6 +610,7 @@ function courses() {
       (got.length ? `<section class="aisle got"><div class="aisle-head"><h2>Dans le panier</h2><span>${got.length}</span></div>${got.map(row).join("")}</section>` : "");
 
     $("#summary").textContent = all.length ? `${todo.length} à prendre · ${got.length} dans le panier` : "";
+    $("#uncheck").hidden = !got.length;
     $("#for").textContent = chosen.length ? "Pour : " + chosen.map((r) => `${r.titre} (${portionsText(r.portions, plats[r.slug])})`).join(", ") + "." : "";
     $("#empty").hidden = chosen.length > 0;
     $("#tools").hidden = !chosen.length;
@@ -600,8 +623,55 @@ function courses() {
     save();
     render();
   });
-  $("#uncheck").addEventListener("click", () => { faits = {}; save(); render(); });
-  $("#pdf").addEventListener("click", () => window.print());
+  $("#uncheck").addEventListener("click", async () => {
+    const n = Object.values(faits).filter(Boolean).length;
+    if (!(await ask("Tout décocher ?", `${several(n, "L’article coché revient", `Les ${n} articles cochés reviennent`)} dans la liste à prendre.`, "Tout décocher"))) return;
+    faits = {};
+    save();
+    render();
+  });
+
+  // What is left to take, aisle by aisle: the PDF and the text both say that
+  const left = () => {
+    const todo = merged().filter((m) => !faits[m.key]);
+    return Object.entries(data.rayons)
+      .map(([id, titre]) => ({ titre, items: todo.filter((m) => m.rayon === id) }))
+      .filter((r) => r.items.length);
+  };
+  const chosen = () => data.recettes.filter((r) => plats[r.slug] != null);
+  // The same PDF as a recipe: sent by the share button, saved by "Télécharger le PDF"
+  wirePdf(
+    "Liste de courses",
+    () => JSON.stringify([plats, faits]),
+    (pdf) =>
+      pdf.listFile({
+        site: data.site,
+        titre: "Liste de courses",
+        pour: "Pour : " + chosen().map((r) => `${r.titre} (${portionsText(r.portions, plats[r.slug])})`).join(", ") + ".",
+        rayons: left().map((r) => ({ titre: r.titre, items: r.items.map((m) => ({ nom: m.nom, qty: m.qty, de: chosen().length > 1 ? [...m.from].join(" · ") : "" })) })),
+        panier: merged().filter((m) => faits[m.key]).length,
+      })
+  );
+  // As plain text, one article per line: for a notes app (Google Keep turns the lines into
+  // boxes to tick). The share sheet of the phone on a phone, the clipboard on a computer.
+  const text = $("#texte");
+  text.addEventListener("click", async () => {
+    const lines = left().flatMap((r) => r.items.map((m) => (m.qty ? `${m.nom} — ${m.qty}` : m.nom))).join("\n");
+    const label = $("span", text);
+    const say = (t) => {
+      label.textContent = t;
+      setTimeout(() => (label.textContent = "Envoyer en texte"), 2500);
+    };
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Liste de courses", text: lines });
+      else {
+        await navigator.clipboard.writeText(lines);
+        say("Liste copiée");
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") say("Envoi impossible");
+    }
+  });
   render();
 }
 
@@ -634,6 +704,18 @@ function ensemble() {
     return `${day === -1 ? "la veille, " : day < -1 ? `${-day} jours avant, ` : ""}${clock(at + t)}`;
   };
 
+  // The mark of each dish of a menu: a colour (white letters stay readable on all of them) and
+  // the first letter of its name, two when two dishes start alike ("Sa", "Se")
+  const COLOURS = ["#B73508", "#5B6B1F", "#8E2C5A", "#2F6F7A", "#8A5A00", "#4A4A8A"];
+  const marksOf = (dishes) => {
+    const words = dishes.map((r) => norm(r.titre).replace(/^(la|le|les|l'|l’|un|une|des|du|de)\s*/, "").replace(/[^a-z0-9]/g, "") || "x");
+    return dishes.map((r, i) => {
+      const alone = words.filter((w) => w[0] === words[i][0]).length === 1;
+      const code = alone ? words[i][0] : words[i].slice(0, 2);
+      return { code: code.charAt(0).toUpperCase() + code.slice(1), couleur: COLOURS[i % COLOURS.length], titre: r.titre };
+    });
+  };
+
   // "Ail : éplucher 9 gousses" from every dish, sorted by ingredient: what several dishes
   // share comes first, with the total to take out
   const prepLines = (dishes) => {
@@ -649,12 +731,15 @@ function ensemble() {
         g.dishes.add(r.slug);
         groups.set(key, g);
       }
+    // One line per gesture: the ingredient, what to do, the mark of the dish it is for. An
+    // ingredient that several dishes use opens with the total to take out.
+    const idx = (r) => dishes.indexOf(r);
     return [...groups.values()]
       .sort((a, b) => b.dishes.size - a.dishes.size)
       .flatMap((g) => {
         const total = totals.get(g.key);
-        const all = total && total.from.size > 1 && total.qty ? [`${g.label} : sortir ${total.qty} en tout.`] : [];
-        return [...all, ...g.lines.map((l) => (dishes.length < 2 ? l.whole : g.label ? `${g.label} · ${l.dish.titre} : ${lower(l.text)}` : `${l.dish.titre} : ${lower(l.text)}`))];
+        const all = total && total.from.size > 1 && total.qty ? [{ label: g.label, texte: `${total.qty} en tout`, picto: "sortir", plats: dishes.filter((r) => total.from.has(r.titre)).map(idx) }] : [];
+        return [...all, ...g.lines.map((l) => (dishes.length < 2 ? l.whole : { label: g.label, texte: lower(l.text).replace(/\.$/, ""), plats: [idx(l.dish)] }))];
       });
   };
 
@@ -665,24 +750,31 @@ function ensemble() {
     const many = dishes.length > 1;
     const first = dishes[0];
     const origines = [...new Set(dishes.map((r) => r.origine))];
+    const marks = marksOf(dishes);
+    const at_ = (slug) => dishes.findIndex((r) => r.slug === slug);
+    // Under a step, a few marks instead of a sentence: how long you are busy, how long it then
+    // cooks or rests alone and until when, which dishes are waiting meanwhile
     const etapes = p.tasks.map((t) => {
       const r = bySlug[t.dish];
       const e = r.etapes[t.index];
       const busy = t.end - t.start;
       const wait = t.waitEnd - t.end;
-      const info = [];
-      if (busy) info.push(duration(busy));
-      if (e.attente && wait) info.push(`puis ${duration(wait)} sans toi, jusqu’à ${when(at, t.waitEnd)}${t.extra >= 5 ? ` (${duration(e.attente)} dans la fiche)` : ""}`);
-      else if (wait && !e.pendant) info.push(`la suite à ${when(at, t.waitEnd)}`);
-      if (e.estime) info.push("durée estimée");
-      if (t.during.length) info.push(`pendant que ${t.during.map((slug) => `« ${bySlug[slug].titre} »`).join(" et ")} ${several(t.during.length, "cuit ou repose", "cuisent ou reposent")}`);
-      return { section: capital(`${when(at, t.start)} · ${many ? r.titre : e.section || r.titre}${many && e.section ? " · " + e.section : ""}`), texte: e.texte, info: info.join(" · "), attente: e.attente, minuteur: e.minuteur || `${r.titre} · étape ${t.index + 1}` };
+      const about = e.estime ? "≈\u00a0" : "";
+      const chips = [];
+      if (busy) chips.push({ picto: "toi", texte: about + duration(busy), dit: "À faire :" });
+      if (e.attente && wait)
+        chips.push({ picto: "attente", texte: `${busy ? "" : about}${duration(wait)}${t.extra >= 5 ? ` (+${t.extra})` : ""} → ${when(at, t.waitEnd)}`, dit: "Puis sans toi :" });
+      if (many && t.during.length)
+        chips.push({ texte: "pendant", plats: t.during.map(at_), dit: `Pendant que ${t.during.map((slug) => bySlug[slug].titre).join(" et ")} ${several(t.during.length, "cuit ou repose", "cuisent ou reposent")} :` });
+      const nom = many ? `${r.titre}${e.section ? " · " + e.section : ""}` : e.section || r.titre;
+      const heure = capital(when(at, t.start));
+      return { section: `${heure} · ${nom}`, heure, nom, sous: many ? e.section || "" : nom, plat: many ? at_(t.dish) : undefined, texte: e.texte, chips, attente: e.attente, minuteur: e.minuteur || `${r.titre} · étape ${t.index + 1}` };
     });
     etapes.push({ section: clock(at), texte: "À table." });
     const notes = dishes.flatMap((r) => r.notes.map((n) => (many ? `${r.titre} — ${n}` : n)));
-    if (dishes.some((r) => r.etapes.some((e) => e.estime))) notes.push("« Durée estimée » : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.");
+    if (dishes.some((r) => r.etapes.some((e) => e.estime))) notes.push("« ≈ » devant une durée : la recette ne donne pas ce temps, c’est une estimation à corriger après avoir cuisiné.");
     if (dishes.some((r) => plats[r.slug] !== r.portions.nombre)) notes.push("Les ingrédients suivent les portions choisies pour chaque plat ; les quantités citées dans les étapes et dans « Avant de commencer » restent celles des fiches de base.");
-    if (p.tasks.some((t) => t.extra >= 5)) notes.push("Quand deux plats demandent un geste au même moment, une attente est allongée de quelques minutes : c’est indiqué à l’étape concernée.");
+    if (p.tasks.some((t) => t.extra >= 5)) notes.push("« (+5) » après une attente : deux plats demandaient un geste au même moment, l’attente est allongée d’autant de minutes.");
     return {
       slug: "menu:" + dishes.map((r) => r.slug).join("+"),
       site: data.site,
@@ -697,12 +789,15 @@ function ensemble() {
       cuisine: { titre: many ? `Menu de ${dishes.length} plats` : first.titre, sous: `à table à ${clock(at)}` },
       heure,
       meta: [["Je commence", capital(when(at, p.start))], ["Durée", duration(-p.start)]],
-      tags: dishes.map((r) => ({ texte: r.titre, detail: portionsText(r.portions, plats[r.slug]), href: "/" + r.slug })),
+      plats: many ? marks : undefined,
+      legende: [{ picto: "toi", texte: "à faire" }, { picto: "attente", texte: "ça cuit ou repose tout seul" }],
+      tags: dishes.map((r, i) => ({ texte: r.titre, detail: portionsText(r.portions, plats[r.slug]), href: "/" + r.slug, plat: i })),
       avant: `<p class="back no-print"><a href="/liste">${ICON.back}<span>Ma liste</span></a></p>`,
       // every dish keeps its own ingredient list, at the portions chosen for it
       groupes: dishes.flatMap((r) => {
         const f = plats[r.slug] / r.portions.nombre;
         return r.groupes.map((g) => ({
+          plat: at_(r.slug),
           titre: !many ? g.titre : g.titre && norm(g.titre) !== norm(r.titre) ? `${r.titre} · ${g.titre}` : r.titre,
           liste: g.liste.map((i) => ({ ...i, q: i.q != null ? i.q * f : i.q, q2: i.q2 != null ? i.q2 * f : i.q2 })),
         }));
