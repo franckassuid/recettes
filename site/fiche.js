@@ -195,7 +195,7 @@ export function ficheHtml(v) {
   </div>` : ""}
   <section class="end no-print">
     ${v.menu ? "" : tags}
-    <button type="button" id="pdf" class="btn">${ICON.download}Exporter en PDF</button>
+    <button type="button" id="pdf" class="btn">${ICON.download}Télécharger le PDF</button>
   </section>
   ${v.pied ? `<p class="source">${esc(v.pied)}</p>` : ""}
 </main>

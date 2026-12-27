@@ -34,7 +34,7 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
   de cliquer : ne pas remettre de filtres visibles ni de liste sans images.
 - `/<slug>` — **une recette**. Ce qui sert à cuisiner d'abord : titre, portions et temps, puis
   une seule ligne de boutons (« Mode cuisine », « + Ma liste », partager), puis les
-  ingrédients, visibles dès le premier écran d'un téléphone. Les étiquettes et « Exporter en
+  ingrédients, visibles dès le premier écran d'un téléphone. Les étiquettes et « Télécharger le
   PDF » sont au pied de la page. Ne pas rempiler de boutons ni d'étiquettes au-dessus des
   ingrédients.
 - `/liste` — **Ma liste** : les plats choisis (photo, portions, croix pour retirer), puis
@@ -186,8 +186,10 @@ ni du carnet, ni du mot de passe.
   Rien n'est chargé tant qu'on ne partage pas (1,3 Mo avant compression) ; ensuite le
   navigateur les garde.
 - Sa mise en page est écrite à la main dans `makePdf()` : elle ne suit pas `site/style.css`.
-  Une retouche de la fiche qui doit se voir dans le PDF se refait là. `/courses` et
-  « Exporter en PDF » (pied de fiche) passent toujours par l'impression du navigateur.
+  Une retouche de la fiche qui doit se voir dans le PDF se refait là. « Télécharger le PDF »,
+  au pied de la fiche, enregistre ce même fichier : un seul PDF par recette, une seule mise en
+  page (Franck l'a demandé). L'impression du navigateur ne sert plus que de secours si le
+  fichier ne peut pas être fabriqué, et pour la liste de courses (`/courses`).
 - Les polices du PDF n'ont que les lettres latines : `≈` s'écrit « env. », `⅓` « 1/3 » ; un
   caractère inconnu devient « ? » au lieu de faire échouer le fichier. Les polices variables
   du site (woff2) ne s'intègrent pas dans un PDF : ne pas essayer de les réutiliser.

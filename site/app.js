@@ -61,22 +61,45 @@ const wireAdds = (portionsOf = (b) => Number(b.dataset.n)) => {
   showAdds();
 };
 
-// Sends the recipe as a PDF through the share sheet of the phone (WhatsApp, Messages, mail…).
-// The file is made here, in the browser, at that moment (site/pdf.js, loaded on demand), at
-// the portions shown. On a computer, where files cannot be shared, it is downloaded.
-const wireShare = (data, portions) => {
-  const b = $("#share");
-  if (!b) return;
-  b.hidden = false;
+// The PDF of the recipe, made here, in the browser, when it is asked for (site/pdf.js, loaded on
+// demand), at the portions shown. Two buttons use it: the share button sends it through the
+// share sheet of the phone (WhatsApp, Messages, mail…), "Télécharger le PDF" saves it. On a
+// computer, where files cannot be shared, the share button saves it too.
+const wirePdf = (data, portions) => {
   let made = null; // { key, file }: made once per number of portions
-  const send = async (file) => {
-    if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: data.titre });
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+  const file = async () => {
+    const key = String(portions());
+    if (made?.key !== key) {
+      const { recipeFile } = await import("./pdf.js");
+      made = { key, file: await recipeFile(data, portions()) };
+    }
+    return made.file;
+  };
+  const download = (f) => {
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(f), download: f.name });
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
   };
+  const busy = (b, on) => (on ? b.setAttribute("aria-busy", "true") : b.removeAttribute("aria-busy"));
+
+  const save = $("#pdf");
+  save?.addEventListener("click", async () => {
+    if (save.getAttribute("aria-busy") === "true") return;
+    busy(save, true);
+    try {
+      download(await file());
+    } catch {
+      window.print(); // the file could not be made: the browser's own "save as PDF"
+    } finally {
+      busy(save, false);
+    }
+  });
+
+  const b = $("#share");
+  if (!b) return;
+  b.hidden = false;
   const ready = (on) => {
     b.classList.toggle("ready", on);
     $(".share-label", b).textContent = on ? "Envoyer le PDF" : "";
@@ -85,16 +108,14 @@ const wireShare = (data, portions) => {
     if (b.getAttribute("aria-busy") === "true") return;
     const key = String(portions());
     try {
-      if (made?.key !== key) {
-        b.setAttribute("aria-busy", "true");
-        const { recipeFile } = await import("./pdf.js");
-        made = { key, file: await recipeFile(data, portions()) };
-      }
-      b.removeAttribute("aria-busy");
-      await send(made.file);
+      if (made?.key !== key) busy(b, true);
+      const f = await file();
+      busy(b, false);
+      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: data.titre });
+      else download(f);
       ready(false);
     } catch (err) {
-      b.removeAttribute("aria-busy");
+      busy(b, false);
       if (err?.name === "AbortError") return ready(false); // the share sheet was closed
       // A browser only opens the share sheet right after a tap. The first time, fetching the
       // library can take longer than that: the file is ready, a second tap sends it at once.
@@ -167,11 +188,10 @@ function initFiche(data) {
   $("#plus")?.addEventListener("click", () => { n += step; renderPortions(); pop($("#portions")); });
 
   // The browser's print dialog saves the page as an A4 PDF
-  $("#pdf").addEventListener("click", () => window.print());
 
   renderPortions();
   wireAdds(() => n); // a recipe joins my list at the portions shown here
-  wireShare(data, () => n);
+  wirePdf(data, () => n);
 
   // Cooking mode: a native <dialog>, so focus stays inside and Escape closes it
   const el = $("#cuisine");
