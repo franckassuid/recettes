@@ -314,7 +314,8 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
   @keyframes sheet-up { from { transform: translateY(16px); opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } .cover img { transition: none; } }
-.empty .btn { font-family: var(--sans); }
+.empty .btn { font-family: var(--sans); margin-top: 8px; }
+.empty .empty-sub { max-width: 34ch; font-family: var(--sans); font-size: 16px; line-height: 1.45; color: var(--mute); text-wrap: balance; }
 
 /* --- Shopping list --- */
 .courses-head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(44px, 9vw, 72px); line-height: .95; letter-spacing: -.02em; }
@@ -355,12 +356,15 @@ h3.group { font: 700 13px/1.4 var(--sans); letter-spacing: .1em; text-transform:
 /* "Générer mon mix": three seconds with the fork and the spoon of the logo (animations.css) */
 .mix { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; animation: mix-in .25s ease-out; }
 .mix .lk-duo { width: 150px; }
-.mix-text { font-family: var(--serif); font-size: 24px; text-align: center; min-height: 1.4em; }
+/* One line, whatever it says: a line that wraps would push the logo up */
+.mix-text { font-family: var(--serif); font-size: clamp(19px, 6vw, 24px); line-height: 1.4; height: 1.4em; text-align: center; white-space: nowrap; }
+.mix-text.swap { animation: mix-word .3s ease-out; }
+@keyframes mix-word { from { opacity: 0; } }
 .mix-bar { width: min(260px, 70vw); height: 4px; border-radius: 2px; overflow: hidden; background: var(--line); }
 .mix-bar i { display: block; height: 100%; background: var(--brand); transform-origin: left; animation: mix-fill 3s linear forwards; }
 @keyframes mix-in { from { opacity: 0; } }
 @keyframes mix-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .mix, .mix-bar i { animation: none; } .mix-bar i { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mix, .mix-bar i, .mix-text.swap { animation: none; } .mix-bar i { transform: none; } }
 /* A dish joins my list: the + pops and throws four sparks ("Un coup de cœur", animations.css) */
 .row-add { --lk-gold: #f4801b; }  /* the kit sets its colours on .lk-motion only; orange shows better on the cream */
 .row-add .lk-particle { width: 12px; height: 12px; }

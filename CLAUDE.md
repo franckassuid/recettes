@@ -32,7 +32,8 @@ Ne jamais écrire de HTML à la main dans ce dépôt.
   carte est le lien ; le + de « ma liste » est posé sur la couverture (page des recettes).
   Franck trouvait que les filtres prenaient trop de place et que la liste ne donnait pas envie
   de cliquer : ne pas remettre de filtres visibles ni de liste sans images.
-- `/<slug>` une recette, `/ensemble` ma liste et les menus, `/courses` la liste de courses.
+- `/<slug>` une recette, `/ensemble` ma liste et les menus, `/courses` la liste de courses
+  (les plats de ma liste, leurs portions, puis les ingrédients par rayon).
 
 Navigation (`site/fiche.js`) : sur téléphone, quatre onglets en bas de l'écran (`tabBar()` :
 Accueil, Recettes, Ensemble avec le compteur de « ma liste », Courses), écrits une fois par
@@ -98,8 +99,12 @@ ne voit pas un titre trop gros ni deux mots collés.
 
 « Ma liste » : un bouton + sur chaque recette de `/recettes` l'ajoute à la sélection (la même que
 la liste de courses) et un compteur s'affiche sur l'onglet « Ensemble ». `/ensemble` montre
-cette liste : on retire ou ajoute un plat, on règle les portions de chacun, puis « Générer mon
-mix » (3 s d'animation, voulue par Franck) ouvre le menu. Les plats
+cette liste : on retire un plat, on règle les portions de chacun, puis « Générer mon
+mix » (3 s d'animation, voulue par Franck) ouvre le menu. On n'ajoute un plat que depuis les
+recettes : ni `/ensemble` ni `/courses` ne proposent de liste « Ajouter un plat » (Franck l'a
+fait retirer). Liste vide : la page dit à quoi elle sert, qu'il n'y a rien pour l'instant, et
+renvoie vers les recettes. Pendant le mix, les trois phrases tiennent chacune sur une ligne,
+de longueur voisine : une phrase qui passe à la ligne fait sauter le logo. Les plats
 deviennent **une fiche comme les autres**, dessinée dans le navigateur avec le même gabarit
 (`site/fiche.js`) : en titre un plat par ligne (plus petit qu'un titre de recette, sinon trois
 noms remplissent l'écran), portions de chaque plat dans les pastilles, ingrédients de chaque plat, « Avant de

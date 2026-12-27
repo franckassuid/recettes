@@ -360,25 +360,22 @@ function recettes() {
 // Both use the same selection of dishes (slug -> portions), kept on the device.
 const loadDishes = (bySlug) => Object.fromEntries(Object.entries(store.get("courses.plats", {})).filter(([slug]) => bySlug[slug]));
 
+// The dishes of the list: its name, "Retirer", and its portions. Dishes are added from the
+// recipes (the + on a card), never from here.
 const dishesHtml = (recettes, plats) =>
   recettes
     .map((r) => {
-      const on = plats[r.slug] != null;
-      const label = portionsText(r.portions, on ? plats[r.slug] : r.portions.nombre);
-      return on
-        ? `<div class="dish on"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="true"><span>${esc(r.titre)}</span><small>Retirer</small></button>
-             <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions">−</button>${esc(label)}<button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions">+</button></span></div>`
-        : `<div class="dish"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="false"><span>${esc(r.titre)} <small>· ${esc(label)}</small></span><small>+ Ajouter</small></button></div>`;
+      const label = portionsText(r.portions, plats[r.slug]);
+      return `<div class="dish on"><button type="button" class="pick" data-pick="${r.slug}" aria-pressed="true"><span>${esc(r.titre)}</span><small>Retirer</small></button>
+             <span class="por"><button type="button" data-por="${r.slug}" data-d="-1" aria-label="Moins de portions">−</button>${esc(label)}<button type="button" data-por="${r.slug}" data-d="1" aria-label="Plus de portions">+</button></span></div>`;
     })
     .join("");
 
-// A click in the picker: add, remove, or change the portions. True when something changed.
+// A click on a dish of the list: remove it, or change its portions. True when something changed.
 const pickDish = (ev, plats, bySlug) => {
   const t = ev.target.closest("button");
   if (t?.dataset.pick) {
-    const slug = t.dataset.pick;
-    if (plats[slug] != null) delete plats[slug];
-    else plats[slug] = bySlug[slug].portions.nombre;
+    delete plats[t.dataset.pick];
   } else if (t?.dataset.por) {
     const slug = t.dataset.por;
     const step = stepOf(bySlug[slug].portions.nombre);
@@ -423,7 +420,9 @@ function courses() {
   const merged = () => mergeIngredients(Object.entries(plats).map(([slug, n]) => [bySlug[slug], n]));
 
   const render = () => {
-    $("#dishes").innerHTML = dishesHtml(data.recettes, plats);
+    const chosen = data.recettes.filter((r) => plats[r.slug] != null);
+    $("#dishes").innerHTML = dishesHtml(chosen, plats);
+    $("#menu").hidden = $("#tools").hidden = !chosen.length;
 
     const all = merged();
     $("#aisles").innerHTML = Object.entries(data.rayons)
@@ -441,7 +440,7 @@ function courses() {
 
     const inBasket = all.filter((m) => faits[m.key]).length;
     $("#summary").textContent = all.length ? `${all.length - inBasket} à prendre · ${inBasket} dans le panier` : "";
-    $("#empty").hidden = all.length > 0;
+    $("#empty").hidden = chosen.length > 0;
     $("#for").textContent = "Pour : " + Object.entries(plats).map(([slug, n]) => `${bySlug[slug].titre} (${portionsText(bySlug[slug].portions, n)})`).join(", ");
   };
 
@@ -575,7 +574,6 @@ function ensemble() {
   // --- "My list": every recipe, the chosen ones first, portions per dish, and the button
   const listPage = () => {
     const chosen = data.recettes.filter((r) => plats[r.slug] != null);
-    const others = data.recettes.filter((r) => plats[r.slug] == null);
     const ready = chosen.filter((r) => r.minutee);
     const waiting = chosen.filter((r) => !r.minutee).map((r) => r.titre);
     document.body.style.setProperty("--cat", "var(--ink)");
@@ -587,27 +585,30 @@ function ensemble() {
   <header class="courses-head">
     <p class="kicker ink">Plusieurs plats</p>
     <h1>Cuisiner ensemble</h1>
-    <p class="deck">${chosen.length ? "Règle le nombre de personnes de chaque plat, puis génère ton mix." : "Ajoute les plats du repas : ils deviendront une seule recette, minutée."}</p>
+    <p class="deck">${chosen.length ? "Règle le nombre de personnes de chaque plat, puis génère ton mix." : "Plusieurs plats pour le même repas\u00a0? Le carnet en fait une seule recette\u00a0: les étapes de tous les plats, dans le bon ordre, pour que tout soit prêt en même temps."}</p>
   </header>
-  <section>
-    <span class="field">Ma liste${chosen.length ? ` · ${chosen.length} ${several(chosen.length, "plat", "plats")}` : ""}</span>
-    <div id="dishes" class="dishes">${dishesHtml(chosen, plats) || `<div class="empty">${duoSeul}<p>Aucun plat pour l’instant.</p></div>`}</div>
+  ${
+    chosen.length
+      ? `<section>
+    <span class="field">Ma liste · ${chosen.length} ${several(chosen.length, "plat", "plats")}</span>
+    <div id="dishes" class="dishes">${dishesHtml(chosen, plats)}</div>
     ${waiting.length ? `<p class="later">Pas encore minuté, donc hors du mix : ${esc(waiting.join(", "))}.</p>` : ""}
   </section>
-  <div class="actions wide"><button type="button" id="mix" class="btn primary"${ready.length ? "" : " disabled"}>Générer mon mix</button></div>
-  ${others.length ? `<section><span class="field">Ajouter un plat</span><div id="more-dishes" class="dishes">${dishesHtml(others, plats)}</div></section>` : ""}
+  <div class="actions wide"><button type="button" id="mix" class="btn primary"${ready.length ? "" : " disabled"}>Générer mon mix</button></div>`
+      : `<div class="empty">${duoSeul}<p>Rien dans ta liste pour l’instant.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes, puis reviens ici.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>`
+  }
 </main>`;
     mountTimers();
     showCount();
-    for (const id of ["#dishes", "#more-dishes"]) $(id)?.addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && listPage());
-    $("#mix").addEventListener("click", () => mixing(() => (location.hash = ready.map((r) => r.slug).join("+"))));
+    $("#dishes")?.addEventListener("click", (ev) => pickDish(ev, plats, bySlug) && listPage());
+    $("#mix")?.addEventListener("click", () => mixing(() => (location.hash = ready.map((r) => r.slug).join("+"))));
   };
 
   // Three seconds of "cooking" before the menu appears: the fork and the spoon of the logo
   // lean towards each other ("Les amoureux", from the brand's animation kit)
   const mixing = (then) => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lines = ["Je sors les ingrédients…", "Je range les étapes dans l’ordre…", "Je règle les minuteurs…"];
+    const lines = ["Je sors les ingrédients…", "Je range les étapes…", "Je règle les minuteurs…"];
     const veil = document.createElement("div");
     veil.className = "mix";
     veil.setAttribute("role", "status");
@@ -617,7 +618,15 @@ function ensemble() {
       <div class="mix-bar"><i></i></div>`;
     document.body.append(veil);
     const total = calm ? 1200 : 3000;
-    lines.slice(1).forEach((line, i) => setTimeout(() => ($(".mix-text", veil).textContent = line), ((i + 1) * total) / lines.length));
+    // The next line takes the place of the last one, in a box that keeps its size
+    const say = (line) => {
+      const text = $(".mix-text", veil);
+      text.textContent = line;
+      text.classList.remove("swap");
+      void text.offsetWidth;
+      text.classList.add("swap");
+    };
+    lines.slice(1).forEach((line, i) => setTimeout(() => say(line), ((i + 1) * total) / lines.length));
     setTimeout(() => {
       then();
       veil.remove();

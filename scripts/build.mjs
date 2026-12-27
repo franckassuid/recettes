@@ -413,13 +413,13 @@ function shoppingPage() {
     <p class="deck no-print" id="summary"></p>
     <p class="plain print-only" id="for"></p>
   </header>
-  <section class="no-print">
+  <section class="no-print" id="menu">
     <span class="field">Plats au menu</span>
     <div id="dishes" class="dishes"></div>
   </section>
   <div id="aisles"></div>
-  <div class="empty" id="empty" hidden>${duoSeul}<p>Ajoute un plat pour remplir la liste.</p></div>
-  <div class="actions wide no-print">
+  <div class="empty" id="empty" hidden>${duoSeul}<p>Pas encore de recette dans ta liste.</p><p class="empty-sub">Ajoute des plats avec le + depuis les recettes\u00a0: leurs ingrédients s’additionnent ici, rayon par rayon.</p><a class="btn primary" href="/recettes">Voir les recettes</a></div>
+  <div class="actions wide no-print" id="tools">
     <button type="button" id="uncheck" class="btn">Tout décocher</button>
     <button type="button" id="pdf" class="btn">${ICON.download}Liste en PDF</button>
   </div>
