@@ -718,6 +718,8 @@ const copyAssets = (out) => {
 
 if (CLEAR) {
   copyAssets(STAGE);
+  // Every recipe has a picture: its drawing (illustrations/), or a photo of Franck's
+  for (const r of recipes.filter((r) => !r.photo)) console.warn(`⚠ ${r.slug} n'a pas d'image : la dessiner (illustrations/dessins.py), voir « Images » dans CLAUDE.md`);
   console.log(`✔ Aperçu en clair : ${recipes.length} recettes dans apercu/ (ne jamais publier ce dossier)`);
   process.exit(0);
 }
@@ -770,4 +772,6 @@ if (fs.existsSync(nested)) {
 copyAssets(DIST);
 fs.rmSync(STAGE, { recursive: true, force: true });
 
+// Every recipe has a picture: its drawing (illustrations/), or a photo of Franck's
+for (const r of recipes.filter((r) => !r.photo)) console.warn(`⚠ ${r.slug} n'a pas d'image : la dessiner (illustrations/dessins.py), voir « Images » dans CLAUDE.md`);
 console.log(`✔ ${recipes.length} recettes + accueil + liste de courses chiffrés dans dist/`);

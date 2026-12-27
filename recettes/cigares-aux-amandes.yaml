@@ -11,6 +11,7 @@ temps:
 regime: vegetarien
 etiquettes: [Recette de famille, Airfryer]
 materiel: [airfryer]
+photo: dessin-cigares-aux-amandes.webp
 
 ingredients:
   - { q: 10, nom: feuilles de brick, sing: feuille de brick, rayon: cremerie }

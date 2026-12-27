@@ -6,6 +6,7 @@ source: "Fiche « Ramen et mochi », retranscrite des notes d’origine (Drive, 
 portions: { nombre: 1, unite: petite quantité de base, pluriel: petites quantités de base }
 regime: vegan
 materiel: [casserole]
+photo: dessin-shiratama-dango.webp
 
 ingredients:
   - { q: 0.5, u: c. à s., nom: farine de riz gluant, rayon: epicerie }

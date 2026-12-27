@@ -8,6 +8,7 @@ source: "Note « Recette makroud » (Drive, dossier Recettes maman)"
 portions: { nombre: 40, unite: makroud, environ: true }
 regime: vegetarien
 etiquettes: [Recette de famille, Friture]
+photo: dessin-makroud.webp
 
 ingredients:
   - { q: 1, u: kg, nom: semoule de blé dur fine, rayon: epicerie }

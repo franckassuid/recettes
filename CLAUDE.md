@@ -7,8 +7,9 @@ page écrite à la main, c'est un fichier de données. Un seul gabarit fabrique 
 ## Ajouter une recette
 
 1. Crée `recettes/<slug>.yaml` (le slug devient l'adresse : `recettes/pkaila.yaml` → `/pkaila`).
-2. Commit sur `main` puis push : Vercel reconstruit et publie en ~1 minute.
-3. Dépose une copie dans Google Drive (60 Bibliothèque & médias › 66 Recettes) :
+2. Dessine son image (voir « Images ») : aucune recette ne sort sans.
+3. Commit sur `main` puis push : Vercel reconstruit et publie en ~1 minute.
+4. Dépose une copie dans Google Drive (60 Bibliothèque & médias › 66 Recettes) :
    `node scripts/build.mjs --drive` écrit une version simple de chaque recette dans `.drive/`.
 
 L'accueil, les filtres, la liste de courses et le mode cuisine se mettent à jour tout seuls.
@@ -80,7 +81,7 @@ testee: true                           # true → « Testée », false → « À
 regime: vegan                          # vegan | vegetarien
 etiquettes: [Recette de famille, Cocotte-minute]
 materiel: [cocotte-minute, mixeur]
-photo: pkaila.jpg                      # fichier dans photos/ (ou /photos/pkaila.webp) ; sans photo : dessin de la catégorie
+photo: dessin-pkaila.webp              # fichier dans photos/ : le dessin de la recette (voir « Images »)
 
 ingredients:                           # liste simple, ou groupes { groupe, liste }
   - groupe: La pkaïla
@@ -296,8 +297,8 @@ Proposition retenue : **le carnet chaleureux** — la mise en page et la typogra
 - Sous l'icône de l'écran d'accueil, le nom est « Kikitchen » (`short_name` du manifeste) :
   Android coupe le nom complet. Un téléphone qui a déjà l'icône garde l'ancien nom jusqu'à ce
   qu'on la retire et qu'on la remette.
-- Recette sans photo : la mascotte crème sur la couleur de la catégorie (cartes), la mascotte
-  animée sur la fiche ; plus les dessins de catégorie.
+- Une recette qui n'aurait pas d'image (cas de secours, voir « Images ») : la mascotte crème
+  sur la couleur de la catégorie (cartes), la mascotte animée sur la fiche.
 - Tout le carnet est en formes arrondies : cartes et encadrés (rayon 16 à 26 px, ombre douce
   au lieu d'un cadre), boutons et champs en pilule, contour clair `--edge`. Pas d'angle droit
   ni de cadre chocolat sur un bouton ou un encadré, page de mot de passe comprise. Le tampon
@@ -345,21 +346,30 @@ Toutes s'arrêtent si l'appareil demande moins de mouvement. Une ligne de minute
 redessinée que quand un minuteur démarre, finit ou part : la redessiner chaque seconde
 relancerait son animation.
 
-## Photos
+## Images
 
-- La photo de Franck d'abord (envoyée par `/admin`). Recette sans photo : chercher une photo
-  **libre** sur Unsplash ou Pexels (jamais ailleurs : blogs, Marmiton, Instagram), et ne la
-  garder que si elle ressemble vraiment au plat. Sinon la mascotte du logo tient la place.
-- Une photo de banque d'images s'appelle `photos/stock-<slug>.webp` (1600 px max, WebP) et la
-  recette dit d'où elle vient :
-  ```yaml
-  photo: stock-ramen-japonais.webp
-  photo_source: { auteur: "Viktor Ritsvall", banque: Unsplash, page: "https://unsplash.com/photos/…" }
-  ```
-  La fiche affiche « Photo d'illustration : auteur, banque ». Le jour où Franck met sa propre
-  photo, le crédit disparaît tout seul (le fichier ne commence plus par `stock-`).
-- Sans photo ressemblante à ce jour : pkaïla, makroud, cigares aux amandes, couscous au beurre,
-  crumble salé au butternut, shiratama dango.
+Chaque recette a son image : un **dessin** du plat, fait pour elle. Franck a vu un essai sur la
+pkaïla (décembre 2026) et a tranché : un dessin pour toutes les recettes, « automatiquement
+pour les suivantes », et « pas de photo du tout pour le moment ». Sans image, « ça tient pas ».
+
+- Les dessins sont écrits dans `illustrations/dessins.py` : formes à plat, couleurs du carnet,
+  toujours la même construction (le plat vu de dessus sur un torchon rayé, deux ou trois
+  choses à côté : un ingrédient, une cuillère, un ramequin). Une fonction par recette, des
+  outils communs (`Art` : bol, assiette, grains, morceaux, feuilles, baguettes…).
+- **Une nouvelle recette n'est pas finie sans son dessin.** Lire ses ingrédients, écrire sa
+  fonction (ce qu'on voit doit être dans la recette : pas d'herbe ni de garniture inventée),
+  l'ajouter à `DESSINS`, puis :
+  `python3 illustrations/dessins.py && python3 illustrations/rendre.py <slug>`
+  → `illustrations/<slug>.svg` et `photos/dessin-<slug>.webp` (1600 × 1200). Regarder l'image
+  avant de la garder, puis `photo: dessin-<slug>.webp` dans la recette. Le build prévient
+  (« ⚠ … n'a pas d'image ») si une recette en manque.
+- `rendre.py` a besoin de Playwright, de Chrome et de Pillow : ils ne sont pas dans
+  `package.json`, le site ne s'en sert pas.
+- Pas de photo de banque d'images pour l'instant (les quatre d'Unsplash ont été retirées) et
+  ne pas en chercher. Le champ `photo_source` et le préfixe `stock-` existent encore dans le
+  build, au cas où Franck y revienne.
+- Si Franck envoie sa propre photo par `/admin`, elle remplace le dessin : c'est son choix.
+- Une image de `photos/` est servie en clair, comme le reste de `site/`.
 
 ## Règles de contenu
 
